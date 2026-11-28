@@ -246,6 +246,14 @@ abstract class JsonDecoderSuite(interpreter: JsonInterpreter) extends ZIOSpecDef
         decode(lenient, """{"bar":null}""") == none.valid
       )
     ,
+    test("Json.Record: a key the record has no field for is ignored, wherever it is nested"):
+      val schema = field("foo", string) :* field("bar", field("baz", int).toRecord)
+      assertTrue(
+        decode(schema, """{"foo":"x","extra":true,"bar":{"baz":1,"more":[1,2]}}""") == ("x", 1).valid,
+        decode(json.book, """{"title":"Dune","pages":412,"read":true,"author":"Herbert"}""") ==
+          Book("Dune", 412, true).valid
+      )
+    ,
     test("Json.Record: missing field"):
       val schema = field("foo", string) :* field("bar", int)
       assertTrue(decode(schema, """{"foo":"x"}""").isInvalid)
