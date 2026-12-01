@@ -19,8 +19,7 @@ import io.taig.otter.operation.CollectionOperation
 import io.taig.otter.operation.PrimitiveOperation
 import io.taig.validation.Comparison
 import io.taig.validation.Validation
-import io.taig.validation.operation.Count
-import io.taig.validation.operation.Matches
+import io.taig.validation.operation.Textual
 import zio.Scope
 import zio.test.*
 
@@ -118,15 +117,12 @@ object IronComponentTest extends ZIOSpecDefault:
   private val string: Primitive.Text[String, String] = Primitive.Text.Root(Validation.valid)
 
   /** A text carried as something other than a `String`, standing in for the `CIString` `core-case-insensitive` brings.
-    * Three instances is all the derivation asks of a carrier, and the constructor is the shape
+    * Two instances are all the derivation asks of a carrier, and the constructor is the shape
     * [[IronComponent.Text.text]] takes.
     */
   final case class Name(value: String)
 
-  private given Count[Name]:
-    extension (self: Name) override def count: Long = self.value.length
-
-  private given Matches[Name] = Matches[String].contramap(_.value)
+  private given Textual[Name] = Textual[CharSequence].contramap(_.value)
 
   private given Encoder[Name] = Encoder[String].contramap(_.value)
 
@@ -214,10 +210,10 @@ object IronComponentTest extends ZIOSpecDefault:
     Constraint.Primitive.Number.Maximum(Comparison(reference, exclusive))
 
   private def textMinimum(reference: Long, exclusive: Boolean): Constraint.Primitive.Text =
-    Constraint.Primitive.Text.Minimum(Comparison(reference, exclusive))
+    Constraint.Primitive.Text.Minimum(Comparison(reference, exclusive), Constraint.Primitive.Text.Unit.Utf16)
 
   private def textMaximum(reference: Long, exclusive: Boolean): Constraint.Primitive.Text =
-    Constraint.Primitive.Text.Maximum(Comparison(reference, exclusive))
+    Constraint.Primitive.Text.Maximum(Comparison(reference, exclusive), Constraint.Primitive.Text.Unit.Utf16)
 
   private def collectionMinimum(reference: Long, exclusive: Boolean): Constraint.Collection =
     Constraint.Collection.Minimum(Comparison(reference, exclusive))
@@ -287,6 +283,11 @@ object IronComponentTest extends ZIOSpecDefault:
         rejected = ""
       )
     ,
+    /** iron's `MaxLength` reads `String.length`, so an emoji above U+FFFF is two of what it counts. */
+    test("a derived length counts UTF-16 code units, as iron does"):
+      val schema: Primitive.Text[String :| MaxLength[1], String :| MaxLength[1]] = refined.string[MaxLength[1]]
+      check(text(schema), textMaximum(1L, exclusive = false) :: Nil, accepted = "é", rejected = "😀")
+    ,
     test("a fixed length is an inclusive minimum and maximum on the same reference"):
       val schema: Primitive.Text[String :| FixedLength[3], String :| FixedLength[3]] = refined.string[FixedLength[3]]
       check(
@@ -311,7 +312,7 @@ object IronComponentTest extends ZIOSpecDefault:
       val schema: Primitive.Text[Name :| MinLength[2], Name :| MinLength[2]] = refined.text[MinLength[2]](name)
       check(carried(schema), textMinimum(2L, exclusive = false) :: Nil, accepted = "ab", rejected = "a")
     ,
-    test("a carrier carries a pattern too, through its own Matches and Encoder"):
+    test("a carrier carries a pattern too, through its own Textual and Encoder"):
       val schema: Primitive.Text[Name :| Match["[a-z]+"], Name :| Match["[a-z]+"]] =
         refined.text[Match["[a-z]+"]](name)
       check(

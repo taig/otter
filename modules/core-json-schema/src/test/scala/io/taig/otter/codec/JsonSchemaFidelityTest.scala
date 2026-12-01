@@ -109,9 +109,10 @@ object JsonSchemaFidelityTest extends ZIOSpecDefault:
       )
     ,
     test("UTF-16 lengths are omitted with their original constraints reported"):
-      val minimum = Constraint.Primitive.Text.Minimum(Comparison.inclusive(2L))
-      val maximum = Constraint.Primitive.Text.Maximum(Comparison.exclusive(3L))
-      val document = read(string(std.text.minimum[String](2) & std.text.maximum[String](Comparison.exclusive(3L))))
+      val minimum = Constraint.Primitive.Text.Minimum(Comparison.inclusive(2L), Constraint.Primitive.Text.Unit.Utf16)
+      val maximum = Constraint.Primitive.Text.Maximum(Comparison.exclusive(3L), Constraint.Primitive.Text.Unit.Utf16)
+      val document =
+        read(string(std.text.utf16.minimum[String](2) & std.text.utf16.maximum[String](Comparison.exclusive(3L))))
       assertTrue(
         document.value.noSpaces == json("""{"type":"string"}"""),
         document.issues == List(JsonSchemaIssue.Dropped(None, minimum), JsonSchemaIssue.Dropped(None, maximum))

@@ -7,11 +7,17 @@ import io.taig.data.circe.toJson
 import io.taig.otter.Constraint
 import io.taig.validation.Comparison
 
-/** Translates constraints conservatively. UTF-16 lengths and unsupported regexes have no faithful keyword here. */
+/** Translates constraints conservatively. A length counted in UTF-16 code units and an unsupported regex have no
+  * faithful keyword here: `minLength` and `maxLength` count code points.
+  */
 object ConstraintJsonSchema:
   def keywords(constraints: Chain[Constraint]): List[(String, CirceJson)] = constraints.toList.flatMap(keyword)
 
   def keyword(constraint: Constraint): Option[(String, CirceJson)] = constraint match
+    case bound @ Constraint.Primitive.Text.Minimum(_, Constraint.Primitive.Text.Unit.CodePoints) =>
+      count("minLength", bound).some
+    case bound @ Constraint.Primitive.Text.Maximum(_, Constraint.Primitive.Text.Unit.CodePoints) =>
+      count("maxLength", bound).some
     case _: Constraint.Primitive.Text.Minimum         => none
     case _: Constraint.Primitive.Text.Maximum         => none
     case Constraint.Primitive.Text.Matches(reference) =>

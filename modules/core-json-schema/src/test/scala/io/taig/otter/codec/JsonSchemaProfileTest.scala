@@ -65,8 +65,16 @@ object JsonSchemaProfileTest extends ZIOSpecDefault:
       assertTrue(
         document.value.noSpaces == """{"type":"string"}""",
         document.issues == List(
-          JsonSchemaIssue.Dropped(None, Constraint.Primitive.Text.Minimum(io.taig.validation.Comparison.inclusive(1L))),
-          JsonSchemaIssue.Dropped(None, Constraint.Primitive.Text.Maximum(io.taig.validation.Comparison.inclusive(64L)))
+          JsonSchemaIssue.Dropped(
+            None,
+            Constraint.Primitive.Text
+              .Minimum(io.taig.validation.Comparison.inclusive(1L), Constraint.Primitive.Text.Unit.CodePoints)
+          ),
+          JsonSchemaIssue.Dropped(
+            None,
+            Constraint.Primitive.Text
+              .Maximum(io.taig.validation.Comparison.inclusive(64L), Constraint.Primitive.Text.Unit.CodePoints)
+          )
         )
       )
     ,

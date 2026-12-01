@@ -205,7 +205,7 @@ object JsonTypescriptEffectRendererTest extends ZIOSpecDefault:
         * onto the generated schema.
         */
       test("a text, a number and a collection carry their constraints"):
-        val schema = field("title", string(text.minimum[String](3))) :*
+        val schema = field("title", string(text.utf16.minimum[String](3))) :*
           field("pages", int(number.minimum(Comparison.inclusive(1)))) :*
           field("tags", collection.list(string, collections.maximum[List[String]](5)))
 
@@ -227,10 +227,10 @@ object JsonTypescriptEffectRendererTest extends ZIOSpecDefault:
       test("an exclusive bound on a length becomes the inclusive one beside it"):
         assertTrue(
           render(
-            string(text.minimum[String](Comparison.exclusive(3L)))
+            string(text.utf16.minimum[String](Comparison.exclusive(3L)))
           ) == "Schema.String.check(Schema.isMinLength(4))",
           render(
-            string(text.maximum[String](Comparison.exclusive(9L)))
+            string(text.utf16.maximum[String](Comparison.exclusive(9L)))
           ) == "Schema.String.check(Schema.isMaxLength(8))"
         )
       ,

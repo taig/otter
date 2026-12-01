@@ -28,18 +28,22 @@ object JsonSchemaConstraintTest extends ZIOSpecDefault:
       .getOrElse(Map.empty)
 
   override def spec: Spec[TestEnvironment & Scope, Any] = suite("JsonSchemaConstraintTest")(
-    test("UTF-16 lengths have no exact code-point keyword"):
+    test("lengths in code points are minLength and maxLength"):
       assertTrue(
-        keywords(string(std.text.minimum(1))) == Map.empty,
-        keywords(string(std.text.maximum(64))) == Map.empty
+        keywords(string(std.text.minimum(1))) == Map("minLength" -> CirceJson.fromLong(1L)),
+        keywords(string(std.text.maximum(64))) == Map("maxLength" -> CirceJson.fromLong(64L))
       )
     ,
-    test("exclusive UTF-16 bounds are omitted too"):
+    test("an exclusive length in code points is the inclusive one beside it"):
       assertTrue(
-        keywords(string(std.text.minimum(Comparison.exclusive(1L)))) ==
-          Map.empty,
-        keywords(string(std.text.maximum(Comparison.exclusive(64L)))) ==
-          Map.empty
+        keywords(string(std.text.minimum(Comparison.exclusive(1L)))) == Map("minLength" -> CirceJson.fromLong(2L)),
+        keywords(string(std.text.maximum(Comparison.exclusive(64L)))) == Map("maxLength" -> CirceJson.fromLong(63L))
+      )
+    ,
+    test("UTF-16 lengths have no exact code-point keyword"):
+      assertTrue(
+        keywords(string(std.text.utf16.minimum(1))) == Map.empty,
+        keywords(string(std.text.utf16.maximum(Comparison.exclusive(64L)))) == Map.empty
       )
     ,
     test("a pattern is anchored, because matches is a whole match and pattern is not"):

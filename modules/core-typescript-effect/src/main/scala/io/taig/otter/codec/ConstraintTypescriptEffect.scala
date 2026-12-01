@@ -27,9 +27,9 @@ object ConstraintTypescriptEffect:
     constraints.toList.flatMap(filter)
 
   def filter(constraint: Constraint): Option[Typescript.Expression] = constraint match
-    case bound: Constraint.Primitive.Text.Minimum     => length(bound)
-    case bound: Constraint.Primitive.Text.Maximum     => length(bound)
-    case Constraint.Primitive.Text.Matches(reference) =>
+    case bound @ Constraint.Primitive.Text.Minimum(_, unit) => text(bound, unit)
+    case bound @ Constraint.Primitive.Text.Maximum(_, unit) => text(bound, unit)
+    case Constraint.Primitive.Text.Matches(reference)       =>
       TypescriptRegex(reference).map(TypescriptEffect.filter("isPattern", _))
     case Constraint.Primitive.Number.Minimum(Comparison(reference, true))  => bound("isGreaterThan", reference).some
     case Constraint.Primitive.Number.Minimum(Comparison(reference, false)) =>
@@ -38,30 +38,59 @@ object ConstraintTypescriptEffect:
     case Constraint.Primitive.Number.Maximum(Comparison(reference, false)) =>
       bound("isLessThanOrEqualTo", reference).some
     case Constraint.Primitive.Number.Multiple(reference) => bound("isMultipleOf", reference).some
-    case bound: Constraint.Collection.Minimum            => length(bound)
-    case bound: Constraint.Collection.Maximum            => length(bound)
+    case bound: Constraint.Collection.Minimum            => count(bound)(length)
+    case bound: Constraint.Collection.Maximum            => count(bound)(length)
     case Constraint.Collection.Unique                    => none
     case _: Constraint.Collection.Sorted                 => none
     case _: Constraint.Object                            => none
     case _: Constraint.Generic                           => none
 
-  /** A bound on a length as the inclusive one admitting the same lengths, because a length is an integer.
+  /** A bound on a count as the inclusive one admitting the same counts, because a count is an integer.
     *
-    * A minimum of zero admits every length and says nothing. A bound that admits no length at all rejects everything,
+    * A minimum of zero admits every count and says nothing. A bound that admits no count at all rejects everything,
     * because Effect refuses a negative `isMaxLength` and no `isMinLength` that fits in a `Long` would say so.
     */
-  private def length(bound: Constraint.Bound[Long]): Option[Typescript.Expression] =
+  private def count(bound: Constraint.Bound[Long])(
+      check: (Side, Long) => Typescript.Expression
+  ): Option[Typescript.Expression] =
     (bound.side, bound.side.inclusiveReference(bound.comparison)) match
-      case (Side.Minimum, Some(0L))        => none
-      case (Side.Minimum, Some(reference)) => length("isMinLength", reference).some
-      case (Side.Maximum, Some(reference)) => length("isMaxLength", reference).some
-      case (_, None)                       =>
+      case (Side.Minimum, Some(0L)) => none
+      case (side, Some(reference))  => check(side, reference).some
+      case (_, None)                =>
         TypescriptEffect
           .filter("makeFilter", Typescript.Expression.Arrow(Nil, Typescript.Expression.Literal.Boolean(false)))
           .some
 
-  private def length(name: String, reference: Long): Typescript.Expression =
-    TypescriptEffect.filter(name, TypescriptEffect.number(JBigDecimal.valueOf(reference)))
+  /** JavaScript's `length` counts UTF-16 code units, so only a bound in that Unit is Effect's own length check. One in
+    * code points counts what `Array.from` yields, which walks a string by code point.
+    */
+  private def text(
+      bound: Constraint.Bound[Long],
+      unit: Constraint.Primitive.Text.Unit
+  ): Option[Typescript.Expression] = unit match
+    case Constraint.Primitive.Text.Unit.Utf16      => count(bound)(length)
+    case Constraint.Primitive.Text.Unit.CodePoints => count(bound)(codePoints)
+
+  private def length(side: Side, reference: Long): Typescript.Expression = side match
+    case Side.Minimum => TypescriptEffect.filter("isMinLength", TypescriptEffect.number(JBigDecimal.valueOf(reference)))
+    case Side.Maximum => TypescriptEffect.filter("isMaxLength", TypescriptEffect.number(JBigDecimal.valueOf(reference)))
+
+  private def codePoints(side: Side, reference: Long): Typescript.Expression =
+    val value = Typescript.Expression.Symbol("value")
+    val count = Typescript.Expression.Index(
+      Typescript.Expression.Member("Array", Typescript.Expression.Call("from", List(value))),
+      Typescript.Expression.Literal.String("length")
+    )
+    val operator = side match
+      case Side.Minimum => Typescript.Expression.Operator.AtLeast
+      case Side.Maximum => Typescript.Expression.Operator.AtMost
+    TypescriptEffect.filter(
+      "makeFilter",
+      Typescript.Expression.Arrow(
+        List(value),
+        Typescript.Expression.Binary(count, operator, TypescriptEffect.number(JBigDecimal.valueOf(reference)))
+      )
+    )
 
   private def bound(name: String, reference: Data.Number): Typescript.Expression =
     TypescriptEffect.filter(name, TypescriptEffect.number(decimal(reference)))

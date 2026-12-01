@@ -46,7 +46,11 @@ object OpenApiParameterFidelityTest extends ZIOSpecDefault:
         document.issues.isEmpty
       )
     ,
-    test("parameter text lengths report the same loss as payload lengths"):
-      val document = renderer.render(string(std.text.minimum[String](2)))
+    test("parameter text lengths in UTF-16 report the same loss as payload lengths"):
+      val document = renderer.render(string(std.text.utf16.minimum[String](2)))
       assertTrue(document.value.noSpaces == """{"type":"string"}""", document.issues.size == 1)
+    ,
+    test("parameter text lengths in code points render as payload lengths do"):
+      val document = renderer.render(string(std.text.minimum[String](2)))
+      assertTrue(document.value.noSpaces == """{"type":"string","minLength":2}""", document.issues.isEmpty)
   )

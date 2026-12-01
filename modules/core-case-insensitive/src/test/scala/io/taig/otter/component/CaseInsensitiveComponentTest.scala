@@ -62,11 +62,11 @@ object CaseInsensitiveComponentTest extends ZIOSpecDefault:
   private def matches(pattern: String): Constraint.Primitive.Text =
     Constraint.Primitive.Text.Matches(Pattern.compile(pattern))
 
-  private def maximum(reference: Long): Constraint.Primitive.Text =
-    Constraint.Primitive.Text.Maximum(Comparison.inclusive(reference))
+  private def maximum(reference: Long, unit: Constraint.Primitive.Text.Unit): Constraint.Primitive.Text =
+    Constraint.Primitive.Text.Maximum(Comparison.inclusive(reference), unit)
 
-  private def minimum(reference: Long): Constraint.Primitive.Text =
-    Constraint.Primitive.Text.Minimum(Comparison.inclusive(reference))
+  private def minimum(reference: Long, unit: Constraint.Primitive.Text.Unit): Constraint.Primitive.Text =
+    Constraint.Primitive.Text.Minimum(Comparison.inclusive(reference), unit)
 
   override def spec: Spec[TestEnvironment & Scope, Any] = suite("CaseInsensitiveComponentTest")(
     test("the text goes in and comes back untouched, the carrier deciding only equality"):
@@ -82,7 +82,7 @@ object CaseInsensitiveComponentTest extends ZIOSpecDefault:
       val schema = ci.ciString(std.text.minimum[CIString](2L))
 
       assertTrue(
-        constraints(schema) === minimum(2L) :: Nil,
+        constraints(schema) === minimum(2L, Constraint.Primitive.Text.Unit.CodePoints) :: Nil,
         decode(schema, "ab") == Right(CIString("ab")),
         decode(schema, "a").isLeft
       )
@@ -95,14 +95,17 @@ object CaseInsensitiveComponentTest extends ZIOSpecDefault:
         refined.text[Match[Email.Pattern] & MaxLength[Email.Maximum]](ci.ciString)
 
       assertTrue(
-        constraints(schema) === matches(scala.compiletime.constValue[Email.Pattern]) :: maximum(254L) :: Nil,
+        constraints(schema) === matches(scala.compiletime.constValue[Email.Pattern]) :: maximum(
+          254L,
+          Constraint.Primitive.Text.Unit.Utf16
+        ) :: Nil,
         decode(schema, "someone@example.com") == Right(CIString("someone@example.com")),
         decode(schema, "not an email").isLeft,
         decode(schema, "a" * 250 + "@example.com").isLeft
       )
     ,
-    /** `Matches[CIString]` runs the pattern against the underlying string, so the carrier decides equality and the
-      * pattern decides case.
+    /** `Textual[CIString]` hands a pattern the underlying string, so the carrier decides equality and the pattern
+      * decides case.
       */
     test("a refined CIString matches case sensitively, whatever the carrier does with equality"):
       val schema: Primitive.Text[CIString :| Match["[a-z]+"], CIString :| Match["[a-z]+"]] =

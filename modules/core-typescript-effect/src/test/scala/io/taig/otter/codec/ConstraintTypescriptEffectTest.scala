@@ -21,6 +21,10 @@ object ConstraintTypescriptEffectTest extends ZIOSpecDefault:
   private def filter(constraint: Constraint): Option[String] =
     ConstraintTypescriptEffect.filter(constraint).map(_.render)
 
+  private val Utf16 = Constraint.Primitive.Text.Unit.Utf16
+
+  private val CodePoints = Constraint.Primitive.Text.Unit.CodePoints
+
   private def minimum(reference: io.taig.data.Data.Number, exclusive: Boolean): Option[String] =
     filter(Constraint.Primitive.Number.Minimum(Comparison(reference, exclusive)))
 
@@ -28,19 +32,19 @@ object ConstraintTypescriptEffectTest extends ZIOSpecDefault:
     suite("text")(
       test("impossible lengths reject even the empty string"):
         assertTrue(
-          filter(Constraint.Primitive.Text.Maximum(Comparison.inclusive(-1L)))
+          filter(Constraint.Primitive.Text.Maximum(Comparison.inclusive(-1L), Utf16))
             .contains("Schema.makeFilter(() => false)"),
-          filter(Constraint.Primitive.Text.Maximum(Comparison.exclusive(0L)))
+          filter(Constraint.Primitive.Text.Maximum(Comparison.exclusive(0L), Utf16))
             .contains("Schema.makeFilter(() => false)"),
-          filter(Constraint.Primitive.Text.Maximum(Comparison.inclusive(0L)))
+          filter(Constraint.Primitive.Text.Maximum(Comparison.inclusive(0L), Utf16))
             .contains("Schema.isMaxLength(0)")
         )
       ,
       test("a length is a length"):
         assertTrue(
-          filter(Constraint.Primitive.Text.Minimum(Comparison.inclusive(1L)))
+          filter(Constraint.Primitive.Text.Minimum(Comparison.inclusive(1L), Utf16))
             .contains("Schema.isMinLength(1)"),
-          filter(Constraint.Primitive.Text.Maximum(Comparison.inclusive(64L)))
+          filter(Constraint.Primitive.Text.Maximum(Comparison.inclusive(64L), Utf16))
             .contains("Schema.isMaxLength(64)")
         )
       ,
@@ -49,8 +53,20 @@ object ConstraintTypescriptEffectTest extends ZIOSpecDefault:
         */
       test("an exclusive bound on a length is the inclusive one next to it"):
         assertTrue(
-          filter(Constraint.Primitive.Text.Minimum(Comparison.exclusive(1L))).contains("Schema.isMinLength(2)"),
-          filter(Constraint.Primitive.Text.Maximum(Comparison.exclusive(9L))).contains("Schema.isMaxLength(8)")
+          filter(Constraint.Primitive.Text.Minimum(Comparison.exclusive(1L), Utf16)).contains("Schema.isMinLength(2)"),
+          filter(Constraint.Primitive.Text.Maximum(Comparison.exclusive(9L), Utf16)).contains("Schema.isMaxLength(8)")
+        )
+      ,
+      /** JavaScript's `length` counts UTF-16 code units, so a bound in code points counts what `Array.from` yields. */
+      test("a length in code points is counted by code point"):
+        assertTrue(
+          filter(Constraint.Primitive.Text.Minimum(Comparison.inclusive(2L), CodePoints))
+            .contains("""Schema.makeFilter((value) => (Array.from(value)["length"] >= 2))"""),
+          filter(Constraint.Primitive.Text.Maximum(Comparison.exclusive(9L), CodePoints))
+            .contains("""Schema.makeFilter((value) => (Array.from(value)["length"] <= 8))"""),
+          filter(Constraint.Primitive.Text.Minimum(Comparison.inclusive(0L), CodePoints)).isEmpty,
+          filter(Constraint.Primitive.Text.Maximum(Comparison.exclusive(0L), CodePoints))
+            .contains("Schema.makeFilter(() => false)")
         )
       ,
       test("a pattern both flavours read alike becomes one"):
@@ -162,9 +178,9 @@ object ConstraintTypescriptEffectTest extends ZIOSpecDefault:
     suite("filters")(
       test("a chain of constraints keeps the order it was given and drops what has no counterpart"):
         val constraints = Chain[Constraint](
-          Constraint.Primitive.Text.Minimum(Comparison.inclusive(1L)),
+          Constraint.Primitive.Text.Minimum(Comparison.inclusive(1L), Utf16),
           Constraint.Collection.Unique,
-          Constraint.Primitive.Text.Maximum(Comparison.inclusive(9L))
+          Constraint.Primitive.Text.Maximum(Comparison.inclusive(9L), Utf16)
         )
 
         assertTrue(

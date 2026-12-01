@@ -64,8 +64,9 @@ object IronComponent:
     * json.refined.text[Match[Email.Pattern] & MaxLength[64]](json.ciString)
     * ```
     *
-    * The derivation asks the carrier for a `Count`, and a pattern constraint asks it for a `Matches` and an `Encoder`.
-    * `io.taig.validation.cistring` carries all three for `CIString`.
+    * The derivation asks the carrier for a `Textual`, the text it holds, and a pattern constraint asks for an `Encoder`
+    * too. `io.taig.validation.cistring` carries both for `CIString`. A length is counted in UTF-16 code units, as
+    * iron's own `MinLength` counts it, so a JSON Schema document leaves it out: its `minLength` counts code points.
     */
   trait Text[F[-_, +_]](using F: PrimitiveOperation.Text[F]):
     final class text[A]:
