@@ -37,7 +37,7 @@ object OpenApiParameterFidelityTest extends ZIOSpecDefault:
     ,
     test("parameter bounds retain their carrier and repeated constraints"):
       val document = renderer.render(
-        int(std.number.minimum[Int](Comparison(10, false)) & std.number.minimum[Int](Comparison(0, false)))
+        int(std.number.minimum[Int](Comparison.inclusive(10)) & std.number.minimum[Int](Comparison.inclusive(0)))
       )
       val bounds = List(-2147483648, 10, 0).map(value => CirceJson.obj("minimum" -> CirceJson.fromInt(value)))
       assertTrue(

@@ -63,10 +63,10 @@ object CaseInsensitiveComponentTest extends ZIOSpecDefault:
     Constraint.Primitive.Text.Matches(Pattern.compile(pattern))
 
   private def maximum(reference: Long): Constraint.Primitive.Text =
-    Constraint.Primitive.Text.Maximum(Comparison(reference, exclusive = false))
+    Constraint.Primitive.Text.Maximum(Comparison.inclusive(reference))
 
   private def minimum(reference: Long): Constraint.Primitive.Text =
-    Constraint.Primitive.Text.Minimum(Comparison(reference, exclusive = false))
+    Constraint.Primitive.Text.Minimum(Comparison.inclusive(reference))
 
   override def spec: Spec[TestEnvironment & Scope, Any] = suite("CaseInsensitiveComponentTest")(
     test("the text goes in and comes back untouched, the carrier deciding only equality"):

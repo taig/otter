@@ -206,7 +206,7 @@ object JsonTypescriptEffectRendererTest extends ZIOSpecDefault:
         */
       test("a text, a number and a collection carry their constraints"):
         val schema = field("title", string(text.minimum[String](3))) :*
-          field("pages", int(number.minimum(Comparison(1, exclusive = false)))) :*
+          field("pages", int(number.minimum(Comparison.inclusive(1)))) :*
           field("tags", collection.list(string, collections.maximum[List[String]](5)))
 
         assertTrue(
@@ -227,19 +227,19 @@ object JsonTypescriptEffectRendererTest extends ZIOSpecDefault:
       test("an exclusive bound on a length becomes the inclusive one beside it"):
         assertTrue(
           render(
-            string(text.minimum[String](Comparison(3L, exclusive = true)))
+            string(text.minimum[String](Comparison.exclusive(3L)))
           ) == "Schema.String.check(Schema.isMinLength(4))",
           render(
-            string(text.maximum[String](Comparison(9L, exclusive = true)))
+            string(text.maximum[String](Comparison.exclusive(9L)))
           ) == "Schema.String.check(Schema.isMaxLength(8))"
         )
       ,
       /** An exclusive bound on a number is a different filter, not a different reference. */
       test("an exclusive bound on a number is its own filter"):
         assertTrue(
-          render(double(number.minimum(Comparison(1.5, exclusive = true)))) ==
+          render(double(number.minimum(Comparison.exclusive(1.5)))) ==
             "Schema.Number.check(Schema.isGreaterThan(1.5))",
-          render(double(number.maximum(Comparison(1.5, exclusive = false)))) ==
+          render(double(number.maximum(Comparison.inclusive(1.5)))) ==
             "Schema.Number.check(Schema.isLessThanOrEqualTo(1.5))"
         )
       ,
@@ -257,7 +257,7 @@ object JsonTypescriptEffectRendererTest extends ZIOSpecDefault:
         assertTrue(
           render(collection.list(string, collections.minimum[List[String]](1))) ==
             "Schema.NonEmptyArray(Schema.String)",
-          render(collection.list(string, collections.minimum[List[String]](Comparison(0L, exclusive = true)))) ==
+          render(collection.list(string, collections.minimum[List[String]](Comparison.exclusive(0L)))) ==
             "Schema.NonEmptyArray(Schema.String)"
         )
       ,

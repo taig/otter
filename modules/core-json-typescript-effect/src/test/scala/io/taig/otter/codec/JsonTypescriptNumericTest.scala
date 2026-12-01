@@ -28,7 +28,7 @@ object JsonTypescriptNumericTest extends ZIOSpecDefault:
       assertTrue(read(long) == expected, write(long) == expected)
     ,
     test("coercion checks the decimal text before converting to Number"):
-      val source = read(coerce(int(std.number.minimum(Comparison(10, false)))))
+      val source = read(coerce(int(std.number.minimum(Comparison.inclusive(10)))))
       assertTrue(
         source.contains("export const CoerceInt ="),
         source.contains("Schema.isPattern(RegExp("),

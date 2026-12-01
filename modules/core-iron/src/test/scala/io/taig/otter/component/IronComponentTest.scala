@@ -244,7 +244,7 @@ object IronComponentTest extends ZIOSpecDefault:
       val schema: Primitive.Number[Long :| GreaterEqual[1L], Long :| GreaterEqual[1L]] = refined.long[GreaterEqual[1L]]
       check(
         long(schema),
-        Constraint.Primitive.Number.Minimum(Comparison(1L, exclusive = false)) :: Nil,
+        Constraint.Primitive.Number.Minimum(Comparison.inclusive(1L)) :: Nil,
         accepted = 1L,
         rejected = 0L
       )
@@ -253,7 +253,7 @@ object IronComponentTest extends ZIOSpecDefault:
       val schema: Primitive.Number[Double :| Greater[0.0], Double :| Greater[0.0]] = refined.double[Greater[0.0]]
       check(
         double(schema),
-        Constraint.Primitive.Number.Minimum(Comparison(0.0, exclusive = true)) :: Nil,
+        Constraint.Primitive.Number.Minimum(Comparison.exclusive(0.0)) :: Nil,
         accepted = 0.5,
         rejected = 0.0
       )
@@ -263,7 +263,7 @@ object IronComponentTest extends ZIOSpecDefault:
       val schema: Primitive.Number[Double :| Positive, Double :| Positive] = refined.double[Positive]
       check(
         double(schema),
-        Constraint.Primitive.Number.Minimum(Comparison(0.0, exclusive = true)) :: Nil,
+        Constraint.Primitive.Number.Minimum(Comparison.exclusive(0.0)) :: Nil,
         accepted = 0.5,
         rejected = 0.0
       )
@@ -272,7 +272,7 @@ object IronComponentTest extends ZIOSpecDefault:
       val schema: Primitive.Number[Float :| Less[1.0f], Float :| Less[1.0f]] = refined.float[Less[1.0f]]
       check(
         float(schema),
-        Constraint.Primitive.Number.Maximum(Comparison(1.0f, exclusive = true)) :: Nil,
+        Constraint.Primitive.Number.Maximum(Comparison.exclusive(1.0f)) :: Nil,
         accepted = 0.5f,
         rejected = 1.0f
       )

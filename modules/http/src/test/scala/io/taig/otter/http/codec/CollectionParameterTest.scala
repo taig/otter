@@ -25,7 +25,7 @@ object CollectionParameterTest extends ZIOSpecDefault:
   private val sorted = collection.sortedSet(int)
   private val nonEmptySorted = collection.nonEmptySet(int)
   private val empty = Violations(
-    Violation(Constraint.Collection.Minimum(Comparison(1L, exclusive = false)), actual = 0L)
+    Violation(Constraint.Collection.Minimum(Comparison.inclusive(1L)), actual = 0L)
   )
 
   override def spec: Spec[TestEnvironment & Scope, Any] = suite("CollectionParameterTest")(

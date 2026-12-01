@@ -56,7 +56,7 @@ object JsonCollectionContract:
         )
       ,
       test("caller maximum validations apply to every new shape"):
-        val expected = Constraint.Collection.Maximum(Comparison(2L, exclusive = false))
+        val expected = Constraint.Collection.Maximum(Comparison.inclusive(2L))
         assertTrue(
           collections.bounded.forall(schema => interpreter.decode(schema, "[1,2]").isValid),
           collections.bounded.forall(schema =>

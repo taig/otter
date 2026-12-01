@@ -1,5 +1,6 @@
 package io.taig.otter.codec
 
+import cats.Order
 import cats.data.Chain
 import cats.data.NonEmptyChain
 import cats.data.NonEmptyList
@@ -7,13 +8,14 @@ import cats.data.NonEmptySet
 import cats.data.NonEmptyVector
 import cats.data.Validated
 import cats.syntax.all.*
-import io.taig.data.Data
 import io.taig.otter.Collection
 import io.taig.otter.Constraint
 import io.taig.otter.Violation
 import io.taig.otter.Violations
 import io.taig.validation.Comparison
 import io.taig.validation.Validation
+import io.taig.validation.operation.Items
+import io.taig.validation.std
 
 import scala.collection.immutable.SortedSet
 
@@ -67,21 +69,18 @@ final class CollectionDecoder[F[-_, +_], T](decoder: Decoder[F, T]) extends Deco
   private def nonEmpty[R, C](values: Seq[R])(collect: (R, Seq[R]) => C): Validated[Violations, C] =
     values.headOption.fold(CollectionDecoder.empty.invalid[C])(head => collect(head, values.tail).valid)
 
-  /** Keep duplicate positions: a domain value need not have a data encoder, and the wire index remains meaningful even
-    * when its ordering equates values that are otherwise distinct.
+  /** validation's own rule, which reports where each Duplicate is rather than what it is: a domain value need not have
+    * a data encoder, and a wire index remains meaningful even when the ordering equates values that are otherwise
+    * distinct.
     */
   private def unique[R](values: Seq[R], ordering: Ordering[R]): Validated[Violations, SortedSet[R]] =
-    val (collected, duplicates) = values.zipWithIndex.foldLeft((SortedSet.empty[R](using ordering), List.empty[Int])):
-      case ((seen, duplicates), (value, index)) =>
-        if seen.contains(value) then (seen, index :: duplicates) else (seen + value, duplicates)
-
-    if duplicates.isEmpty then collected.valid
-    else
-      Violations(
-        Violation(Constraint.Collection.Unique, Data.Array(duplicates.reverse))
-      ).invalid
+    std.collection
+      .uniqueItems[Seq[R]](using Items[Seq[R]], Order.fromOrdering(using ordering))
+      .validate(values)
+      .toInvalid(SortedSet.from(values)(using ordering))
+      .leftMap(Violations.apply)
 
 object CollectionDecoder:
   private val empty: Violations = Violations(
-    Violation(Constraint.Collection.Minimum(Comparison(1L, exclusive = false)), actual = 0L)
+    Violation(Constraint.Collection.Minimum(Comparison.inclusive(1L)), actual = 0L)
   )

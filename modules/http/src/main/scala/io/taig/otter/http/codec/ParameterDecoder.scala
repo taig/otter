@@ -46,7 +46,7 @@ final class ParameterDecoder(delimiter: Option[String]) extends Decoder[Paramete
     case Some(_)                                         =>
       Violations(
         Violation(
-          constraint = Constraint.Collection.Maximum(Comparison(1, exclusive = false)),
+          constraint = Constraint.Collection.Maximum(Comparison.inclusive(1)),
           actual = values.length.toInt
         )
       ).invalid

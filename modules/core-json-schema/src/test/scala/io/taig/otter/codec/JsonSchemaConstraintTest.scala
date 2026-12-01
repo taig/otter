@@ -36,9 +36,9 @@ object JsonSchemaConstraintTest extends ZIOSpecDefault:
     ,
     test("exclusive UTF-16 bounds are omitted too"):
       assertTrue(
-        keywords(string(std.text.minimum(Comparison(1L, exclusive = true)))) ==
+        keywords(string(std.text.minimum(Comparison.exclusive(1L)))) ==
           Map.empty,
-        keywords(string(std.text.maximum(Comparison(64L, exclusive = true)))) ==
+        keywords(string(std.text.maximum(Comparison.exclusive(64L)))) ==
           Map.empty
       )
     ,
@@ -52,13 +52,13 @@ object JsonSchemaConstraintTest extends ZIOSpecDefault:
     ,
     test("a numeric bound keeps its strictness rather than being moved, because a number is not an integer"):
       assertTrue(
-        keywords(double(std.number.minimum(Comparison(0.0, exclusive = false)))) ==
+        keywords(double(std.number.minimum(Comparison.inclusive(0.0)))) ==
           Map("minimum" -> CirceJson.fromInt(0)),
-        keywords(double(std.number.minimum(Comparison(0.0, exclusive = true)))) ==
+        keywords(double(std.number.minimum(Comparison.exclusive(0.0)))) ==
           Map("exclusiveMinimum" -> CirceJson.fromInt(0)),
-        keywords(double(std.number.maximum(Comparison(10.0, exclusive = false)))) ==
+        keywords(double(std.number.maximum(Comparison.inclusive(10.0)))) ==
           Map("maximum" -> CirceJson.fromInt(10)),
-        keywords(double(std.number.maximum(Comparison(10.0, exclusive = true)))) ==
+        keywords(double(std.number.maximum(Comparison.exclusive(10.0)))) ==
           Map("exclusiveMaximum" -> CirceJson.fromInt(10)),
         keywords(int(std.number.multiple(2))) == Map(
           "minimum" -> CirceJson.fromLong(-2147483648L),

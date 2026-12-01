@@ -115,8 +115,8 @@ final class OpenApiParameterRenderer(
       numeric("integer", carrier(Long.MinValue, Long.MaxValue) ++ validation.constraints)
 
   private def carrier(minimum: Long, maximum: Long): Chain[Constraint.Primitive.Number] = Chain(
-    Constraint.Primitive.Number.Minimum(io.taig.validation.Comparison(minimum, exclusive = false)),
-    Constraint.Primitive.Number.Maximum(io.taig.validation.Comparison(maximum, exclusive = false))
+    Constraint.Primitive.Number.Minimum(io.taig.validation.Comparison.inclusive(minimum)),
+    Constraint.Primitive.Number.Maximum(io.taig.validation.Comparison.inclusive(maximum))
   )
 
   private def numeric(

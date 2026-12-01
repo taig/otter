@@ -24,10 +24,10 @@ object JsonSchemaProfileTest extends ZIOSpecDefault:
 
   private def omittedBounds(definition: Option[String] = None): List[JsonSchemaIssue] = List(
     JsonSchemaIssue
-      .Dropped(definition, Constraint.Primitive.Number.Minimum(io.taig.validation.Comparison(-2147483648L, false))),
+      .Dropped(definition, Constraint.Primitive.Number.Minimum(io.taig.validation.Comparison.inclusive(-2147483648L))),
     JsonSchemaIssue.Dropped(
       definition,
-      Constraint.Primitive.Number.Maximum(io.taig.validation.Comparison(2147483647L, false))
+      Constraint.Primitive.Number.Maximum(io.taig.validation.Comparison.inclusive(2147483647L))
     )
   )
 
@@ -65,8 +65,8 @@ object JsonSchemaProfileTest extends ZIOSpecDefault:
       assertTrue(
         document.value.noSpaces == """{"type":"string"}""",
         document.issues == List(
-          JsonSchemaIssue.Dropped(None, Constraint.Primitive.Text.Minimum(io.taig.validation.Comparison(1L, false))),
-          JsonSchemaIssue.Dropped(None, Constraint.Primitive.Text.Maximum(io.taig.validation.Comparison(64L, false)))
+          JsonSchemaIssue.Dropped(None, Constraint.Primitive.Text.Minimum(io.taig.validation.Comparison.inclusive(1L))),
+          JsonSchemaIssue.Dropped(None, Constraint.Primitive.Text.Maximum(io.taig.validation.Comparison.inclusive(64L)))
         )
       )
     ,

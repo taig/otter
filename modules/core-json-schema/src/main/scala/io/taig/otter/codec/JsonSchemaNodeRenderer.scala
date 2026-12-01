@@ -277,8 +277,8 @@ final class JsonSchemaNodeRenderer(
     case Primitive.Number.Modify(self, _, _) => numeric(self)
 
   private def carrier(minimum: Long, maximum: Long): Chain[Constraint] = Chain(
-    Constraint.Primitive.Number.Minimum(io.taig.validation.Comparison(minimum, exclusive = false)),
-    Constraint.Primitive.Number.Maximum(io.taig.validation.Comparison(maximum, exclusive = false))
+    Constraint.Primitive.Number.Minimum(io.taig.validation.Comparison.inclusive(minimum)),
+    Constraint.Primitive.Number.Maximum(io.taig.validation.Comparison.inclusive(maximum))
   )
 
   private def number[W, R](schema: Primitive.Number[W, R], constraints: Chain[Constraint]): Chain[Constraint] =

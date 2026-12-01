@@ -6,7 +6,6 @@ import io.circe.Json as CirceJson
 import io.taig.data.circe.toJson
 import io.taig.otter.Constraint
 import io.taig.validation.Comparison
-import io.taig.validation.Side
 
 /** Translates constraints conservatively. UTF-16 lengths and unsupported regexes have no faithful keyword here. */
 object ConstraintJsonSchema:
@@ -32,15 +31,9 @@ object ConstraintJsonSchema:
     case bound: Constraint.Object.Maximum                                  => count("maxProperties", bound).some
     case _: Constraint.Generic                                             => none
 
-  /** An exclusive bound on a count is the inclusive one next to it, because a count is an integer.
+  /** A bound on a count as the inclusive one admitting the same counts, because a count is an integer.
     *
-    * Where there is none in a `Long`, or a maximum would be negative, the bound admits no count at all. A maximum says
-    * so with `not`, since a negative `maxItems` is not a valid keyword; a minimum says so with the count one past
-    * `Long.MaxValue`, which is.
+    * A bound that admits no count at all says so with `not`: no `minItems` or `maxItems` that fits in a `Long` can.
     */
   private def count(name: String, bound: Constraint.Bound[Long]): (String, CirceJson) =
-    (bound.side, bound.side.inclusive(bound.comparison)) match
-      case (Side.Minimum, Some(reference))                   => name -> CirceJson.fromLong(reference.max(0L))
-      case (Side.Minimum, None)                              => name -> CirceJson.fromBigInt(BigInt(Long.MaxValue) + 1)
-      case (Side.Maximum, Some(reference)) if reference >= 0 => name -> CirceJson.fromLong(reference)
-      case (Side.Maximum, _)                                 => "not" -> CirceJson.obj()
+    bound.side.inclusiveReference(bound.comparison).fold("not" -> CirceJson.obj())(name -> CirceJson.fromLong(_))

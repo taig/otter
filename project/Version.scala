@@ -12,5 +12,5 @@ object Version:
   val ScalaJavaLocales = "1.5.4"
   val ScalaJavaTime = "2.11.0"
   val ScodecBits = "1.2.5"
-  val Validation = "0.0.0+27-8aa81590-SNAPSHOT"
+  val Validation = "0.0.0+28-ec2c85fa-SNAPSHOT"
   val Zio = "2.1.27"

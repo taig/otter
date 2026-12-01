@@ -45,16 +45,16 @@ object IronComponent:
     */
   trait Number[F[-_, +_]](using F: PrimitiveOperation.Number[F]):
     inline def double[A]: F[Double :| A, Double :| A] =
-      F.double(iron.number[Double].apply[A]).assumeAll[A]
+      F.double(iron.number[Double, A]).assumeAll[A]
 
     inline def float[A]: F[Float :| A, Float :| A] =
-      F.float(iron.number[Float].apply[A]).assumeAll[A]
+      F.float(iron.number[Float, A]).assumeAll[A]
 
     inline def int[A]: F[Int :| A, Int :| A] =
-      F.int(iron.number[Int].apply[A]).assumeAll[A]
+      F.int(iron.number[Int, A]).assumeAll[A]
 
     inline def long[A]: F[Long :| A, Long :| A] =
-      F.long(iron.number[Long].apply[A]).assumeAll[A]
+      F.long(iron.number[Long, A]).assumeAll[A]
 
   /** [[text]] takes the constructor rather than naming the carrier, so a text carried as something other than a
     * `String` -- a `CIString`, a wrapper of your own -- refines without this module having to know the type. Anything
@@ -70,7 +70,7 @@ object IronComponent:
   trait Text[F[-_, +_]](using F: PrimitiveOperation.Text[F]):
     final class text[A]:
       inline def apply[B](schema: Validation[Constraint.Primitive.Text, B] => F[B, B]): F[B :| A, B :| A] =
-        schema(iron.text[B].apply[A]).assumeAll[A]
+        schema(iron.text[B, A]).assumeAll[A]
 
     object text:
       def apply[A]: text[A] = new text[A]
@@ -85,7 +85,7 @@ object IronComponent:
       inline def apply[S[-w, +r] <: Bound[w, r], W, R](schema: => S[W, R])(using
           F: CollectionOperation[F[S, *, *], S]
       ): F[S, Chain[W] :| A, Chain[R] :| A] =
-        F.chained(Reference.later(schema), iron.collection[Chain[R]].apply[A]).assumeAll[A]
+        F.chained(Reference.later(schema), iron.collection[Chain[R], A]).assumeAll[A]
 
     object chain:
       def apply[A]: chain[A] = new chain[A]
@@ -94,7 +94,7 @@ object IronComponent:
       inline def apply[S[-w, +r] <: Bound[w, r], W, R](schema: => S[W, R])(using
           F: CollectionOperation[F[S, *, *], S]
       ): F[S, Vector[W] :| A, Vector[R] :| A] =
-        F.indexed(Reference.later(schema), iron.collection[Vector[R]].apply[A]).assumeAll[A]
+        F.indexed(Reference.later(schema), iron.collection[Vector[R], A]).assumeAll[A]
 
     object vector:
       def apply[A]: vector[A] = new vector[A]
@@ -103,7 +103,7 @@ object IronComponent:
       inline def apply[S[-w, +r] <: Bound[w, r], W, R](schema: => S[W, R])(using
           F: CollectionOperation[F[S, *, *], S]
       ): F[S, List[W] :| A, List[R] :| A] =
-        F.linked(Reference.later(schema), iron.collection[List[R]].apply[A]).assumeAll[A]
+        F.linked(Reference.later(schema), iron.collection[List[R], A]).assumeAll[A]
 
     object list:
       def apply[A]: list[A] = new list[A]

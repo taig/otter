@@ -14,8 +14,8 @@ final class TupleDecoder[F[-_, +_], T](decoder: Decoder[F, T], empty: T => Boole
     val expected = schema.schemas.length
     val actual = values.length
 
-    if actual < expected then arity(Constraint.Collection.Minimum(Comparison(expected, exclusive = false)), actual)
-    else if actual > expected then arity(Constraint.Collection.Maximum(Comparison(expected, exclusive = false)), actual)
+    if actual < expected then arity(Constraint.Collection.Minimum(Comparison.inclusive(expected)), actual)
+    else if actual > expected then arity(Constraint.Collection.Maximum(Comparison.inclusive(expected)), actual)
     else positional(schema, values, index = 0)
 
   private def arity[R](constraint: Constraint.Collection, actual: Int): Validated[Violations, R] =

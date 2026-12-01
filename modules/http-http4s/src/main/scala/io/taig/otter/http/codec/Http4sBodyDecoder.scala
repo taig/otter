@@ -130,7 +130,7 @@ private[http] object Http4sBodyDecoder:
     DecodingFailure(
       Failure.Category.ContentTooLarge,
       Violations(
-        Violation(Constraint.Collection.Maximum(Comparison(limit, exclusive = false)), size.asData)
+        Violation(Constraint.Collection.Maximum(Comparison.inclusive(limit)), size.asData)
       )
     )
 
