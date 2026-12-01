@@ -6,13 +6,13 @@ import cats.syntax.all.*
 import io.taig.data.syntax.*
 import io.taig.otter.Constraint
 import io.taig.otter.Union
+import io.taig.otter.Violation
 import io.taig.otter.Violations
 import io.taig.otter.http.Endpoint
 import io.taig.otter.http.Http4sFailure
 import io.taig.otter.http.Http4sWire
 import io.taig.otter.http.Response
 import io.taig.otter.http.Responses
-import io.taig.validation.Violation
 
 /** Reads the answer an endpoint gave, choosing the branch the status names.
   *
@@ -64,8 +64,7 @@ final class Http4sResponseDecoder[F[_]: Concurrent, P[-_, +_], Q[-_, +_]](
       Violations(
         Violation(
           constraint = Constraint.Generic.OneOf(statuses.toList.map(_.value.asData)),
-          actual = value.status.value.asData,
-          hint = none
+          actual = value.status.value.asData
         )
       ).invalid.pure[F]
 
@@ -108,8 +107,7 @@ private[http] object Http4sResponseDecoder:
           Violations(
             Violation(
               constraint = Constraint.Generic.Equals(status.value.asData),
-              actual = value.status.value.asData,
-              hint = none
+              actual = value.status.value.asData
             )
           ).invalid.pure[F]
       case Response.Value.Headers(self, headers) =>

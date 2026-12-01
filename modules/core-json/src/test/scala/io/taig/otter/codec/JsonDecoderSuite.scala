@@ -5,10 +5,10 @@ import cats.syntax.all.*
 import io.taig.otter.Constraint
 import io.taig.otter.Json
 import io.taig.otter.Step
+import io.taig.otter.Violation
 import io.taig.otter.Violations
 import io.taig.otter.component.JsonComponent.*
 import io.taig.otter.fixture.*
-import io.taig.validation.Violation
 import zio.Scope
 import zio.test.*
 
@@ -103,7 +103,7 @@ abstract class JsonDecoderSuite(interpreter: JsonInterpreter) extends ZIOSpecDef
     ,
     test("Json.Primitive: type mismatch"):
       val expected = Violations(
-        Violation(constraint = Constraint.Generic.Type(name = "int"), actual = "string", hint = none)
+        Violation(constraint = Constraint.Generic.Type(name = "int"), actual = "string")
       ).invalid
 
       assertTrue(decode(int, "\"foobar\"") == expected)

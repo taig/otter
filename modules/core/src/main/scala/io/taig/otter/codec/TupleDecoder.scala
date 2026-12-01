@@ -4,9 +4,9 @@ import cats.data.Validated
 import cats.syntax.all.*
 import io.taig.otter.Constraint
 import io.taig.otter.Tuple
+import io.taig.otter.Violation
 import io.taig.otter.Violations
 import io.taig.validation.Comparison
-import io.taig.validation.Violation
 
 final class TupleDecoder[F[-_, +_], T](decoder: Decoder[F, T], empty: T => Boolean)
     extends Decoder[Tuple[F, *, *], Vector[T]]:
@@ -19,7 +19,7 @@ final class TupleDecoder[F[-_, +_], T](decoder: Decoder[F, T], empty: T => Boole
     else positional(schema, values, index = 0)
 
   private def arity[R](constraint: Constraint.Collection, actual: Int): Validated[Violations, R] =
-    Violations(Violation(constraint, actual, hint = none)).invalid
+    Violations(Violation(constraint, actual)).invalid
 
   /** The arity has already been checked by [[decode]], so `values(index)` is in range. */
   private def positional[R](schema: Tuple[F, Nothing, R], values: Vector[T], index: Int): Validated[Violations, R] =

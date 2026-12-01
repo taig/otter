@@ -5,12 +5,12 @@ import io.taig.data.Data
 import io.taig.data.syntax.*
 import io.taig.otter.Constraint
 import io.taig.otter.Step
+import io.taig.otter.Violation
 import io.taig.otter.Violations
 import io.taig.otter.component.JsonComponent.*
 import io.taig.otter.fixture.Tagged
 import io.taig.otter.fixture.TaggedTree
 import io.taig.otter.fixture.violations
-import io.taig.validation.Violation
 import zio.Scope
 import zio.test.*
 

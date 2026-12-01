@@ -8,8 +8,8 @@ import io.taig.data.syntax.*
 import io.taig.otter.Constraint
 import io.taig.otter.Json
 import io.taig.otter.JsonCirce
+import io.taig.otter.Violation
 import io.taig.otter.Violations
-import io.taig.validation.Violation
 
 object JsonCirceDecoder extends Decoder[Json.Node, CirceJson]:
   private val collection: CollectionDecoder[Json.Node, CirceJson] = CollectionDecoder(this)
@@ -55,7 +55,7 @@ object JsonCirceDecoder extends Decoder[Json.Node, CirceJson]:
 
   private def mismatch(name: String, json: CirceJson): Violations =
     Violations(
-      Violation(constraint = Constraint.Generic.Type(name), actual = JsonCirce.typeOf(json).asData, hint = none)
+      Violation(constraint = Constraint.Generic.Type(name), actual = JsonCirce.typeOf(json).asData)
     )
 
   private def array(json: CirceJson): Validated[Violations, Vector[CirceJson]] =

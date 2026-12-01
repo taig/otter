@@ -3,7 +3,6 @@ package io.taig.otter
 import cats.data.NonEmptyChain
 import cats.data.NonEmptyMap
 import cats.implicits.*
-import io.taig.validation.Violation
 import zio.Scope
 import zio.test.*
 
@@ -16,8 +15,8 @@ import scala.collection.immutable.SortedMap
   * wrong -- silently, and only when both sides carry the same [[Step]].
   */
 object ViolationsTest extends ZIOSpecDefault:
-  private def violation(name: String): Violation[Constraint] =
-    Violation(constraint = Constraint.Generic.Type(name), actual = io.taig.data.Data.Null, hint = none)
+  private def violation(name: String): Violation =
+    Violation(constraint = Constraint.Generic.Type(name), actual = io.taig.data.Data.Null)
 
   private def leaf(name: String): Violations = Violations(violation(name))
 

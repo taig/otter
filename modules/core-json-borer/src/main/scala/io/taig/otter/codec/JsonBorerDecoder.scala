@@ -7,8 +7,8 @@ import io.taig.data.syntax.*
 import io.taig.otter.Constraint
 import io.taig.otter.Json
 import io.taig.otter.JsonBorer
+import io.taig.otter.Violation
 import io.taig.otter.Violations
-import io.taig.validation.Violation
 
 object JsonBorerDecoder extends Decoder[Json.Node, Dom.Element]:
   private val collection: CollectionDecoder[Json.Node, Dom.Element] = CollectionDecoder(this)
@@ -55,7 +55,7 @@ object JsonBorerDecoder extends Decoder[Json.Node, Dom.Element]:
 
   private def mismatch(name: String, element: Dom.Element): Violations =
     Violations(
-      Violation(constraint = Constraint.Generic.Type(name), actual = JsonBorer.typeOf(element).asData, hint = none)
+      Violation(constraint = Constraint.Generic.Type(name), actual = JsonBorer.typeOf(element).asData)
     )
 
   /** Both array elements, because borer's JSON parser emits the unsized form and CBOR the sized one. */

@@ -9,8 +9,8 @@ import io.taig.otter.Json
 import io.taig.otter.JsonBorer
 import io.taig.otter.JsonBorerNumber
 import io.taig.otter.Step
+import io.taig.otter.Violation
 import io.taig.otter.Violations
-import io.taig.validation.Violation
 
 object JsonBorerDynamicDecoder:
   def decode[W, R](schema: Json.Dynamic.Node[W, R], element: Dom.Element): Validated[Violations, R] =
@@ -73,15 +73,14 @@ object JsonBorerDynamicDecoder:
       Violations(
         Violation(
           Constraint.Generic.Type("representable JSON number"),
-          actual = "number",
-          hint = None
+          actual = "number"
         )
       )
     )
 
   private def mismatch(name: String, element: Dom.Element): Violations =
     Violations(
-      Violation(Constraint.Generic.Type(name), actual = JsonBorer.toData(element), hint = None)
+      Violation(Constraint.Generic.Type(name), actual = JsonBorer.toData(element))
     )
 
   private def keyMismatch(obj: Dom.MapElem): Violations =

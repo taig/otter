@@ -5,8 +5,8 @@ import cats.syntax.all.*
 import io.taig.data.Data
 import io.taig.otter.Constraint
 import io.taig.otter.Field
+import io.taig.otter.Violation
 import io.taig.otter.Violations
-import io.taig.validation.Violation
 
 /** Reads a field once, then lets its structural contract distinguish missing from format-empty values. */
 final class FieldDecoder[F[-_, +_], T](decoder: Decoder[F, T], isEmpty: T => Boolean)
@@ -27,7 +27,7 @@ final class FieldDecoder[F[-_, +_], T](decoder: Decoder[F, T], isEmpty: T => Boo
       if presence.absent.matches(value, isEmpty) then Validated.valid(None) else decode(self, value).map(Some.apply)
     case Field.Root(name, reference) =>
       value
-        .toValid(Violation(constraint = Constraint.Generic.Required, actual = Data.Null, hint = none))
+        .toValid(Violation(constraint = Constraint.Generic.Required, actual = Data.Null))
         .leftMap(Violations.apply)
         .andThen(decoder.decode(reference.value, _))
         .leftMap(name /: _)

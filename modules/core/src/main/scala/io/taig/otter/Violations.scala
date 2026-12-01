@@ -4,13 +4,13 @@ import cats.Semigroup
 import cats.data.NonEmptyChain
 import cats.data.NonEmptyMap
 import cats.implicits.*
-import io.taig.validation.Violation
 
+import scala.annotation.targetName
 import scala.collection.immutable.SortedMap
 
 /** A tree of constraint violations, indexed by the [[Step]] path at which they occurred. */
 enum Violations:
-  case Root(values: SortedMap[Step, Violations], violations: NonEmptyChain[Violation[Constraint]])
+  case Root(values: SortedMap[Step, Violations], violations: NonEmptyChain[Violation])
   case Namespace(values: NonEmptyMap[Step, Violations])
 
   final def /:(step: Step): Violations = Namespace(NonEmptyMap.one(step, this))
@@ -31,8 +31,13 @@ enum Violations:
     case (Namespace(left), right: Root)      => Root(left.toSortedMap |+| right.values, right.violations)
 
 object Violations:
-  def apply(violations: NonEmptyChain[Violation[Constraint]]): Violations = Root(values = SortedMap.empty, violations)
+  def apply(violations: NonEmptyChain[Violation]): Violations = Root(values = SortedMap.empty, violations)
 
-  def apply(violation: Violation[Constraint]): Violations = Violations(violations = NonEmptyChain.one(violation))
+  def apply(violation: Violation): Violations = Violations(violations = NonEmptyChain.one(violation))
+
+  /** What a [[io.taig.validation.Validation]] reports, which is where most violations come from. */
+  @targetName("fromValidation")
+  def apply(violations: NonEmptyChain[io.taig.validation.Violation[Constraint]]): Violations =
+    Violations(violations.map(Violation.apply))
 
   given Semigroup[Violations] = (x, y) => x.combine(y)

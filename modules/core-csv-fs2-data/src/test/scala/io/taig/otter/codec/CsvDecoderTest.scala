@@ -4,10 +4,10 @@ import cats.data.Validated
 import cats.syntax.all.*
 import io.taig.otter.Constraint
 import io.taig.otter.Step
+import io.taig.otter.Violation
 import io.taig.otter.Violations
 import io.taig.otter.component.CsvComponent.*
 import io.taig.otter.fixture.*
-import io.taig.validation.Violation
 import zio.Scope
 import zio.test.*
 
@@ -32,7 +32,7 @@ object CsvDecoderTest extends ZIOSpecDefault:
     test("Csv.Primitive: the cell that failed is what the violation reports"):
       val result = CsvCellDecoder.decode(int, "4 2")
       val expected = Violations(
-        Violation(constraint = Constraint.Generic.Type(name = "int"), actual = "4 2", hint = none)
+        Violation(constraint = Constraint.Generic.Type(name = "int"), actual = "4 2")
       ).invalid
 
       assertTrue(result == expected)

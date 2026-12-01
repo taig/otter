@@ -10,10 +10,10 @@ import cats.syntax.all.*
 import io.taig.data.Data
 import io.taig.otter.Collection
 import io.taig.otter.Constraint
+import io.taig.otter.Violation
 import io.taig.otter.Violations
 import io.taig.validation.Comparison
 import io.taig.validation.Validation
-import io.taig.validation.Violation
 
 import scala.collection.immutable.SortedSet
 
@@ -78,10 +78,10 @@ final class CollectionDecoder[F[-_, +_], T](decoder: Decoder[F, T]) extends Deco
     if duplicates.isEmpty then collected.valid
     else
       Violations(
-        Violation(Constraint.Collection.Unique, Data.Array(duplicates.reverse), hint = None)
+        Violation(Constraint.Collection.Unique, Data.Array(duplicates.reverse))
       ).invalid
 
 object CollectionDecoder:
   private val empty: Violations = Violations(
-    Violation(Constraint.Collection.Minimum(Comparison(1L, exclusive = false)), actual = 0L, hint = None)
+    Violation(Constraint.Collection.Minimum(Comparison(1L, exclusive = false)), actual = 0L)
   )

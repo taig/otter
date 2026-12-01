@@ -9,9 +9,9 @@ import io.taig.otter.Json
 import io.taig.otter.JsonBorer
 import io.taig.otter.JsonBorerNumber
 import io.taig.otter.Primitive
+import io.taig.otter.Violation
 import io.taig.otter.Violations
 import io.taig.validation.Validation
-import io.taig.validation.Violation
 
 object JsonPrimitiveBorerDecoder extends Decoder[Json.Primitive.Node, Dom.Element]:
   override def decode[R](json: Json.Primitive.Node[Nothing, R], element: Dom.Element): Validated[Violations, R] =
@@ -41,7 +41,7 @@ object JsonPrimitiveBorerDecoder extends Decoder[Json.Primitive.Node, Dom.Elemen
         .andThen: input =>
           parse(input).toValidated
             .leftMap: error =>
-              Violation(Constraint.Generic.Type(name), actual = JsonBorer.toData(element), hint = error.some)
+              Violation(Constraint.Generic.Type(name), actual = JsonBorer.toData(element), message = error.some)
             .leftMap(Violations.apply)
     case Primitive.Text.Modify(self, f, _) => decode(self, element).map(f)
     case Primitive.Text.Root(validation)   =>
@@ -49,8 +49,8 @@ object JsonPrimitiveBorerDecoder extends Decoder[Json.Primitive.Node, Dom.Elemen
         .text(element)
         .andThen(input => validation.validate(input).toInvalid(input).leftMap(Violations.apply))
 
-  private def mismatch(name: String, element: Dom.Element): Violation[Constraint] =
-    Violation(constraint = Constraint.Generic.Type(name), actual = JsonBorer.typeOf(element).asData, hint = none)
+  private def mismatch(name: String, element: Dom.Element): Violation =
+    Violation(constraint = Constraint.Generic.Type(name), actual = JsonBorer.typeOf(element).asData)
 
   private def boolean(element: Dom.Element): Option[Boolean] = element match
     case Dom.BooleanElem(value) => value.some

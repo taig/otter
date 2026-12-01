@@ -12,6 +12,7 @@ import fs2.data.csv.Row
 import fs2.data.csv.lowlevel
 import io.taig.data.syntax.*
 import io.taig.otter.Constraint
+import io.taig.otter.Violation
 import io.taig.otter.Violations
 import io.taig.otter.codec.CsvHeaderRenderer
 import io.taig.otter.codec.CsvKeyedRowDecoder
@@ -19,7 +20,6 @@ import io.taig.otter.codec.CsvKeyedRowEncoder
 import io.taig.otter.codec.CsvRowDecoder
 import io.taig.otter.codec.CsvRowEncoder
 import io.taig.otter.http.codec.Http4sPayload
-import io.taig.validation.Violation
 import scodec.bits.ByteVector
 
 import scala.compiletime.asMatchable
@@ -65,7 +65,7 @@ object Http4sFs2Data:
   val Payload: Http4sPayload.Of[CsvDocument] = Http4sPayload(Http4sFs2Data.Alphabet)(Http4sFs2Data.Codec)
 
   private def violation(expected: String, actual: String): Violations =
-    Violations(Violation(constraint = Constraint.Generic.Type(expected), actual = actual.asData, hint = none))
+    Violations(Violation(constraint = Constraint.Generic.Type(expected), actual = actual.asData))
 
   private def parse(bytes: ByteVector): Validated[DecodingFailure, Vector[Row]] =
     bytes.decodeUtf8
