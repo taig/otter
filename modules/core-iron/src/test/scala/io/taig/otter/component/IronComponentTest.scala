@@ -361,6 +361,18 @@ object IronComponentTest extends ZIOSpecDefault:
         rejected = Nil
       )
     ,
+    /** A count is never negative, so "not empty" is exactly "more than zero". The derivation is inline and expands in
+      * this module's compiler, which is how a reader that only worked on an older Scala reached Otter unnoticed.
+      */
+    test("a text that is not empty derives an exclusive minimum of zero"):
+      val schema: Primitive.Text[String :| Not[Empty], String :| Not[Empty]] = refined.string[Not[Empty]]
+      check(text(schema), textMinimum(0L, exclusive = true) :: Nil, accepted = "a", rejected = "")
+    ,
+    test("a collection that is not empty derives an exclusive minimum of zero"):
+      val schema: Collection[Primitive.Text, List[String] :| Not[Empty], List[String] :| Not[Empty]] =
+        refined.list[Not[Empty]](string)
+      check(linked(schema), collectionMinimum(0L, exclusive = true) :: Nil, accepted = List("a"), rejected = Nil)
+    ,
     /** The element schema is what it was handed, unwrapped and suspended the way the plain component suspends it. */
     test("a refined collection keeps its element schema"):
       val schema: Collection[Primitive.Text, List[String] :| MinLength[1], List[String] :| MinLength[1]] =
