@@ -5,7 +5,7 @@ object Version:
   val Circe = "0.14.17"
   val Data = "0.0.5"
   val EnumerationExt = "0.6.0"
-  val Fs2Data = "1.14.1"
+  val Fs2Data = "1.15.0"
   val Http4s = "1.0.0-M50"
   val Java = "17"
   val Scala3 = "3.9.0"
