@@ -8,12 +8,12 @@ import cats.syntax.all.*
 import io.taig.data.Data
 import io.taig.otter.Constraint
 import io.taig.otter.Step
+import io.taig.otter.Violation
 import io.taig.otter.Violations
 import io.taig.otter.component.JsonComponent.*
 import io.taig.otter.fixture.collections
 import io.taig.otter.fixture.violations
 import io.taig.validation.Comparison
-import io.taig.validation.Violation
 import io.taig.validation.std
 import zio.Scope
 import zio.test.*
@@ -56,7 +56,7 @@ object JsonCollectionContract:
         )
       ,
       test("caller maximum validations apply to every new shape"):
-        val expected = Constraint.Collection.Maximum(Comparison(2L, exclusive = false))
+        val expected = Constraint.Collection.Maximum(Comparison.inclusive(2L))
         assertTrue(
           collections.bounded.forall(schema => interpreter.decode(schema, "[1,2]").isValid),
           collections.bounded.forall(schema =>

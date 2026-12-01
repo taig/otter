@@ -10,12 +10,12 @@ import io.taig.otter.Constraint
 import io.taig.otter.Field
 import io.taig.otter.Metadata
 import io.taig.otter.Record
+import io.taig.otter.Violation
 import io.taig.otter.Violations
 import io.taig.otter.codec.Fields
 import io.taig.otter.http.codec.Http4sBodyDecoder
 import io.taig.otter.http.codec.Http4sBodyEncoder
 import io.taig.otter.http.codec.Http4sPayload
-import io.taig.validation.Violation
 import org.http4s.Entity
 import org.http4s.EntityEncoder
 import org.http4s.Header

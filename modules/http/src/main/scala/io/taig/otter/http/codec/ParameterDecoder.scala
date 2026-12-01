@@ -5,12 +5,12 @@ import cats.data.Validated
 import cats.syntax.all.*
 import io.taig.data.Data
 import io.taig.otter.Constraint
+import io.taig.otter.Violation
 import io.taig.otter.Violations
 import io.taig.otter.codec.CollectionDecoder
 import io.taig.otter.codec.Decoder
 import io.taig.otter.http.Parameter
 import io.taig.validation.Comparison
-import io.taig.validation.Violation
 
 /** Reads a parameter out of the pieces of text its position holds, which is the inverse of what [[ParameterEncoder]]
   * writes. `delimiter` means the same thing here, the other way round.
@@ -46,13 +46,12 @@ final class ParameterDecoder(delimiter: Option[String]) extends Decoder[Paramete
     case Some(_)                                         =>
       Violations(
         Violation(
-          constraint = Constraint.Collection.Maximum(Comparison(1, exclusive = false)),
-          actual = values.length.toInt,
-          hint = none
+          constraint = Constraint.Collection.Maximum(Comparison.inclusive(1)),
+          actual = values.length.toInt
         )
       ).invalid
     case None =>
-      Violations(Violation(constraint = Constraint.Generic.Required, actual = Data.Null, hint = none)).invalid
+      Violations(Violation(constraint = Constraint.Generic.Required, actual = Data.Null)).invalid
 
 object ParameterDecoder:
   /** A repetition read from the name given again for each element, which is what a query string does. */

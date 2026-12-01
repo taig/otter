@@ -3,9 +3,9 @@ package io.taig.otter.http
 import cats.data.Validated
 import io.taig.data.syntax.*
 import io.taig.otter.Constraint
+import io.taig.otter.Violation
 import io.taig.otter.Violations
 import io.taig.otter.http.codec.Http4sPayload
-import io.taig.validation.Violation
 import scodec.bits.ByteVector
 import zio.Scope
 import zio.test.*

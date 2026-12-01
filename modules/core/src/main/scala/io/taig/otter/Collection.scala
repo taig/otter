@@ -18,7 +18,7 @@ sealed trait Collection[+F[-_, +_], -W, +R]:
   def constraints: Chain[Constraint.Collection]
 
 object Collection:
-  private val minimum: Constraint.Collection = Constraint.Collection.Minimum(Comparison(1L, exclusive = false))
+  private val minimum: Constraint.Collection = Constraint.Collection.Minimum(Comparison.inclusive(1L))
 
   final case class Chained[F[-_, +_], W, R](
       reference: Reference[F, W, R],

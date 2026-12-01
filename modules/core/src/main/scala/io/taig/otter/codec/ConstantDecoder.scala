@@ -1,12 +1,11 @@
 package io.taig.otter.codec
 
 import cats.data.Validated
-import cats.syntax.all.*
 import io.taig.data.Data
 import io.taig.otter.Constant
 import io.taig.otter.Constraint
+import io.taig.otter.Violation
 import io.taig.otter.Violations
-import io.taig.validation.Violation
 
 final class ConstantDecoder[F[-_, +_], T](decoder: Decoder[F, T], encoder: Encoder[F, T], render: T => Data)
     extends Decoder[Constant[F, *, *], T]:
@@ -24,8 +23,7 @@ final class ConstantDecoder[F[-_, +_], T](decoder: Decoder[F, T], encoder: Encod
                 Violation(
                   constraint = Constraint.Generic
                     .Equals(reference = render(encoder.encode(reference.value, expected.value))),
-                  actual = render(value),
-                  hint = none
+                  actual = render(value)
                 )
               )
               .leftMap(Violations.apply)

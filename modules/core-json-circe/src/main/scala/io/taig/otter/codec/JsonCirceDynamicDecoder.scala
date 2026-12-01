@@ -9,8 +9,8 @@ import io.taig.otter.Constraint
 import io.taig.otter.Json
 import io.taig.otter.JsonCirce
 import io.taig.otter.Step
+import io.taig.otter.Violation
 import io.taig.otter.Violations
-import io.taig.validation.Violation
 
 import scala.annotation.tailrec
 import scala.util.Try
@@ -79,8 +79,7 @@ object JsonCirceDynamicDecoder:
       Violations(
         Violation(
           Constraint.Generic.Type("representable JSON number"),
-          actual = "number",
-          hint = None
+          actual = "number"
         )
       )
     )
@@ -113,4 +112,4 @@ object JsonCirceDynamicDecoder:
     (char >= '0' && char <= '9') || char == '.' || char == 'e' || char == 'E' || char == '+' || char == '-'
 
   private def mismatch(name: String, json: CirceJson): Violations =
-    Violations(Violation(Constraint.Generic.Type(name), actual = JsonCirce.typeOf(json).asData, hint = None))
+    Violations(Violation(Constraint.Generic.Type(name), actual = JsonCirce.typeOf(json).asData))

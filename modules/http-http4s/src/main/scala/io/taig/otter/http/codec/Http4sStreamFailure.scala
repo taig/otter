@@ -2,10 +2,10 @@ package io.taig.otter.http.codec
 
 import io.taig.data.syntax.*
 import io.taig.otter.Constraint
+import io.taig.otter.Violation
 import io.taig.otter.Violations
 import io.taig.otter.http.DecodingFailure
 import io.taig.otter.http.Failure
-import io.taig.validation.Violation
 
 import scala.util.control.NoStackTrace
 

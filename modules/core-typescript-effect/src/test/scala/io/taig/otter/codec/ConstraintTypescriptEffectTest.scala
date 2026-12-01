@@ -21,6 +21,10 @@ object ConstraintTypescriptEffectTest extends ZIOSpecDefault:
   private def filter(constraint: Constraint): Option[String] =
     ConstraintTypescriptEffect.filter(constraint).map(_.render)
 
+  private val Utf16 = Constraint.Primitive.Text.Unit.Utf16
+
+  private val CodePoints = Constraint.Primitive.Text.Unit.CodePoints
+
   private def minimum(reference: io.taig.data.Data.Number, exclusive: Boolean): Option[String] =
     filter(Constraint.Primitive.Number.Minimum(Comparison(reference, exclusive)))
 
@@ -28,19 +32,19 @@ object ConstraintTypescriptEffectTest extends ZIOSpecDefault:
     suite("text")(
       test("impossible lengths reject even the empty string"):
         assertTrue(
-          filter(Constraint.Primitive.Text.Maximum(Comparison(-1L, exclusive = false)))
+          filter(Constraint.Primitive.Text.Maximum(Comparison.inclusive(-1L), Utf16))
             .contains("Schema.makeFilter(() => false)"),
-          filter(Constraint.Primitive.Text.Maximum(Comparison(0L, exclusive = true)))
+          filter(Constraint.Primitive.Text.Maximum(Comparison.exclusive(0L), Utf16))
             .contains("Schema.makeFilter(() => false)"),
-          filter(Constraint.Primitive.Text.Maximum(Comparison(0L, exclusive = false)))
+          filter(Constraint.Primitive.Text.Maximum(Comparison.inclusive(0L), Utf16))
             .contains("Schema.isMaxLength(0)")
         )
       ,
       test("a length is a length"):
         assertTrue(
-          filter(Constraint.Primitive.Text.Minimum(Comparison(1L, exclusive = false)))
+          filter(Constraint.Primitive.Text.Minimum(Comparison.inclusive(1L), Utf16))
             .contains("Schema.isMinLength(1)"),
-          filter(Constraint.Primitive.Text.Maximum(Comparison(64L, exclusive = false)))
+          filter(Constraint.Primitive.Text.Maximum(Comparison.inclusive(64L), Utf16))
             .contains("Schema.isMaxLength(64)")
         )
       ,
@@ -49,8 +53,20 @@ object ConstraintTypescriptEffectTest extends ZIOSpecDefault:
         */
       test("an exclusive bound on a length is the inclusive one next to it"):
         assertTrue(
-          filter(Constraint.Primitive.Text.Minimum(Comparison(1L, exclusive = true))).contains("Schema.isMinLength(2)"),
-          filter(Constraint.Primitive.Text.Maximum(Comparison(9L, exclusive = true))).contains("Schema.isMaxLength(8)")
+          filter(Constraint.Primitive.Text.Minimum(Comparison.exclusive(1L), Utf16)).contains("Schema.isMinLength(2)"),
+          filter(Constraint.Primitive.Text.Maximum(Comparison.exclusive(9L), Utf16)).contains("Schema.isMaxLength(8)")
+        )
+      ,
+      /** JavaScript's `length` counts UTF-16 code units, so a bound in code points counts what `Array.from` yields. */
+      test("a length in code points is counted by code point"):
+        assertTrue(
+          filter(Constraint.Primitive.Text.Minimum(Comparison.inclusive(2L), CodePoints))
+            .contains("""Schema.makeFilter((value) => (Array.from(value)["length"] >= 2))"""),
+          filter(Constraint.Primitive.Text.Maximum(Comparison.exclusive(9L), CodePoints))
+            .contains("""Schema.makeFilter((value) => (Array.from(value)["length"] <= 8))"""),
+          filter(Constraint.Primitive.Text.Minimum(Comparison.inclusive(0L), CodePoints)).isEmpty,
+          filter(Constraint.Primitive.Text.Maximum(Comparison.exclusive(0L), CodePoints))
+            .contains("Schema.makeFilter(() => false)")
         )
       ,
       test("a pattern both flavours read alike becomes one"):
@@ -70,9 +86,9 @@ object ConstraintTypescriptEffectTest extends ZIOSpecDefault:
         assertTrue(
           minimum(1L, exclusive = true).contains("Schema.isGreaterThan(1)"),
           minimum(1L, exclusive = false).contains("Schema.isGreaterThanOrEqualTo(1)"),
-          filter(Constraint.Primitive.Number.Maximum(Comparison(9L, exclusive = true)))
+          filter(Constraint.Primitive.Number.Maximum(Comparison.exclusive(9L)))
             .contains("Schema.isLessThan(9)"),
-          filter(Constraint.Primitive.Number.Maximum(Comparison(9L, exclusive = false)))
+          filter(Constraint.Primitive.Number.Maximum(Comparison.inclusive(9L)))
             .contains("Schema.isLessThanOrEqualTo(9)")
         )
       ,
@@ -112,20 +128,21 @@ object ConstraintTypescriptEffectTest extends ZIOSpecDefault:
     suite("collection")(
       test("a size is a size, and an exclusive one is the inclusive one next to it"):
         assertTrue(
-          filter(Constraint.Collection.Minimum(Comparison(1L, exclusive = false))).contains("Schema.isMinLength(1)"),
-          filter(Constraint.Collection.Maximum(Comparison(9L, exclusive = false))).contains("Schema.isMaxLength(9)"),
-          filter(Constraint.Collection.Minimum(Comparison(1L, exclusive = true))).contains("Schema.isMinLength(2)"),
-          filter(Constraint.Collection.Maximum(Comparison(9L, exclusive = true))).contains("Schema.isMaxLength(8)")
+          filter(Constraint.Collection.Minimum(Comparison.inclusive(1L))).contains("Schema.isMinLength(1)"),
+          filter(Constraint.Collection.Maximum(Comparison.inclusive(9L))).contains("Schema.isMaxLength(9)"),
+          filter(Constraint.Collection.Minimum(Comparison.exclusive(1L))).contains("Schema.isMinLength(2)"),
+          filter(Constraint.Collection.Maximum(Comparison.exclusive(9L))).contains("Schema.isMaxLength(8)")
         )
       ,
       test("zero and impossible counts do not call Effect constructors with invalid bounds"):
         assertTrue(
-          filter(Constraint.Collection.Minimum(Comparison(0L, false))).isEmpty,
-          filter(Constraint.Collection.Maximum(Comparison(0L, false))).contains("Schema.isMaxLength(0)"),
-          filter(Constraint.Collection.Maximum(Comparison(1L, true))).contains("Schema.isMaxLength(0)"),
-          filter(Constraint.Collection.Maximum(Comparison(0L, true))).contains("Schema.makeFilter(() => false)"),
-          filter(Constraint.Collection.Minimum(Comparison(Long.MaxValue, true)))
-            .contains("Schema.isMinLength(9223372036854775808)")
+          filter(Constraint.Collection.Minimum(Comparison.inclusive(0L))).isEmpty,
+          filter(Constraint.Collection.Minimum(Comparison.inclusive(-1L))).isEmpty,
+          filter(Constraint.Collection.Maximum(Comparison.inclusive(0L))).contains("Schema.isMaxLength(0)"),
+          filter(Constraint.Collection.Maximum(Comparison.exclusive(1L))).contains("Schema.isMaxLength(0)"),
+          filter(Constraint.Collection.Maximum(Comparison.exclusive(0L))).contains("Schema.makeFilter(() => false)"),
+          filter(Constraint.Collection.Minimum(Comparison.exclusive(Long.MaxValue)))
+            .contains("Schema.makeFilter(() => false)")
         )
       ,
       /** These have no supported translation, and approximating one would validate something other than what the schema
@@ -144,8 +161,8 @@ object ConstraintTypescriptEffectTest extends ZIOSpecDefault:
     suite("object")(
       test("the size of a record says nothing"):
         assertTrue(
-          filter(Constraint.Object.Minimum(Comparison(1L, exclusive = false))).isEmpty,
-          filter(Constraint.Object.Maximum(Comparison(9L, exclusive = false))).isEmpty
+          filter(Constraint.Object.Minimum(Comparison.inclusive(1L))).isEmpty,
+          filter(Constraint.Object.Maximum(Comparison.inclusive(9L))).isEmpty
         )
     ),
     /** A generic constraint is about presence or identity rather than shape, and is enforced by the schema the filter
@@ -161,9 +178,9 @@ object ConstraintTypescriptEffectTest extends ZIOSpecDefault:
     suite("filters")(
       test("a chain of constraints keeps the order it was given and drops what has no counterpart"):
         val constraints = Chain[Constraint](
-          Constraint.Primitive.Text.Minimum(Comparison(1L, exclusive = false)),
+          Constraint.Primitive.Text.Minimum(Comparison.inclusive(1L), Utf16),
           Constraint.Collection.Unique,
-          Constraint.Primitive.Text.Maximum(Comparison(9L, exclusive = false))
+          Constraint.Primitive.Text.Maximum(Comparison.inclusive(9L), Utf16)
         )
 
         assertTrue(

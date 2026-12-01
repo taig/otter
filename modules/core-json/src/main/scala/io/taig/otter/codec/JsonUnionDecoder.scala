@@ -6,9 +6,9 @@ import io.taig.data.Data
 import io.taig.data.syntax.*
 import io.taig.otter.Constraint
 import io.taig.otter.Json
+import io.taig.otter.Violation
 import io.taig.otter.Violations
 import io.taig.otter.component.JsonComponent
-import io.taig.validation.Violation
 
 /** The document model supplies object access; tag validation and dispatch are shared by all JSON interpreters. */
 final class JsonUnionDecoder[T](

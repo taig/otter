@@ -6,12 +6,12 @@ import io.circe.Json as CirceJson
 import io.taig.data.syntax.*
 import io.taig.otter.Constraint
 import io.taig.otter.Json
+import io.taig.otter.Violation
 import io.taig.otter.Violations
 import io.taig.otter.codec.JsonCirceDecoder
 import io.taig.otter.codec.JsonCirceEncoder
 import io.taig.otter.http.codec.Http4sPayload
 import io.taig.otter.http.codec.Http4sStreams
-import io.taig.validation.Violation
 import scodec.bits.ByteVector
 
 import scala.compiletime.asMatchable
@@ -74,7 +74,7 @@ object Http4sCirce:
         DecodingFailure(
           Failure.Category.Syntax,
           Violations(
-            Violation(constraint = Constraint.Generic.Type("json"), actual = bytes.size.toInt.asData, hint = none)
+            Violation(constraint = Constraint.Generic.Type("json"), actual = bytes.size.toInt.asData)
           ),
           Some(cause)
         )

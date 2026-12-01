@@ -4,9 +4,9 @@ import cats.data.Validated
 import cats.syntax.all.*
 import io.taig.otter.Constraint
 import io.taig.otter.Primitive
+import io.taig.otter.Violation
 import io.taig.otter.Violations
 import io.taig.validation.Validation
-import io.taig.validation.Violation
 
 import java.math.BigDecimal as JBigDecimal
 import java.math.BigInteger as JBigInteger
@@ -27,7 +27,7 @@ object PrimitiveTextDecoder extends Decoder[Primitive, String]:
     case Primitive.Number.Modify(self, f, _)     => decode(self, value).map(f)
     case Primitive.Text.Format(name, parse, _)   =>
       parse(value).toValidated
-        .leftMap(error => Violation(constraint = Constraint.Generic.Type(name), actual = value, hint = error.some))
+        .leftMap(error => Violation(constraint = Constraint.Generic.Type(name), actual = value, message = error.some))
         .leftMap(Violations.apply)
     case Primitive.Text.Modify(self, f, _) => decode(self, value).map(f)
 
@@ -39,8 +39,8 @@ object PrimitiveTextDecoder extends Decoder[Primitive, String]:
   /** Reports the text that failed rather than the name of its type. The position is text whatever it carries, so saying
     * so carries no information; the text itself is the only thing that tells the reader what went wrong.
     */
-  private def mismatch(name: String, value: String): Violation[Constraint] =
-    Violation(constraint = Constraint.Generic.Type(name), actual = value, hint = none)
+  private def mismatch(name: String, value: String): Violation =
+    Violation(constraint = Constraint.Generic.Type(name), actual = value)
 
   private def bigDecimal(value: String): Option[JBigDecimal] =
     Either.catchOnly[NumberFormatException](new JBigDecimal(value)).toOption

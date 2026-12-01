@@ -89,7 +89,7 @@ object JsonCirceTest extends ZIOSpecDefault:
 
       assertTrue(failure.map(_.message) == "*.type int".some, failure.map(_.pathToRootString) == ".pages".some.some)
     ,
-    test("a Primitive.Text.Format reports its hint, while its constraint stays the type it is"):
+    test("a Primitive.Text.Format reports its parser's message, while its constraint stays the type it is"):
       val result = JsonCirceDecoder.decode(locale, CirceJson.fromString("de_DE")).swap.toOption
 
       val constraint = result.collect { case Violations.Root(_, violations) => violations.head.constraint }

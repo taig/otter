@@ -10,7 +10,6 @@ import io.circe.HCursor
 import io.circe.Json as CirceJson
 import io.taig.otter.codec.JsonCirceDecoder
 import io.taig.otter.codec.JsonCirceEncoder
-import io.taig.validation.Violation
 
 /** The circe codecs a JSON schema translates into.
   *
@@ -105,7 +104,7 @@ object JsonCirce:
     jsonObject = _ => "object"
   )
 
-  private def failureAt(violation: Violation[Constraint], path: List[Step]): DecodingFailure = DecodingFailure(
-    message = violation.hint.getOrElse(violation.constraint.show),
+  private def failureAt(violation: Violation, path: List[Step]): DecodingFailure = DecodingFailure(
+    message = violation.message.getOrElse(violation.constraint.show),
     ops = JsonCirce.history(path)
   )

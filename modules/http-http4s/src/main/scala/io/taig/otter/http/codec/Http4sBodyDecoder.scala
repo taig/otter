@@ -7,6 +7,7 @@ import io.taig.data.Data
 import io.taig.data.syntax.*
 import io.taig.otter.Constraint
 import io.taig.otter.Union
+import io.taig.otter.Violation
 import io.taig.otter.Violations
 import io.taig.otter.http.Body
 import io.taig.otter.http.DecodingFailure
@@ -18,7 +19,6 @@ import io.taig.otter.http.Http4sStreaming
 import io.taig.otter.http.MediaType
 import io.taig.otter.http.Sized
 import io.taig.validation.Comparison
-import io.taig.validation.Violation
 import org.http4s.Entity
 import scodec.bits.ByteVector
 
@@ -130,7 +130,7 @@ private[http] object Http4sBodyDecoder:
     DecodingFailure(
       Failure.Category.ContentTooLarge,
       Violations(
-        Violation(Constraint.Collection.Maximum(Comparison(limit, exclusive = false)), size.asData, hint = none)
+        Violation(Constraint.Collection.Maximum(Comparison.inclusive(limit)), size.asData)
       )
     )
 
@@ -142,7 +142,7 @@ private[http] object Http4sBodyDecoder:
   private[http] val lengthRequired: DecodingFailure =
     DecodingFailure(
       Failure.Category.LengthRequired,
-      "Content-Length" /: Violations(Violation(Constraint.Generic.Required, Data.Null, hint = none))
+      "Content-Length" /: Violations(Violation(Constraint.Generic.Required, Data.Null))
     )
 
   /** Whether bytes announced as `actual` may be read as `declared`.
@@ -156,7 +156,6 @@ private[http] object Http4sBodyDecoder:
       Violations(
         Violation(
           constraint = Constraint.Generic.Type(declared.essence.render),
-          actual = actual.fold(Data.Null)(mediaType => mediaType.render.asData),
-          hint = none
+          actual = actual.fold(Data.Null)(mediaType => mediaType.render.asData)
         )
       ).invalid.leftMap(violations => DecodingFailure(Failure.Category.ContentType, violations))

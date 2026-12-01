@@ -28,18 +28,22 @@ object JsonSchemaConstraintTest extends ZIOSpecDefault:
       .getOrElse(Map.empty)
 
   override def spec: Spec[TestEnvironment & Scope, Any] = suite("JsonSchemaConstraintTest")(
-    test("UTF-16 lengths have no exact code-point keyword"):
+    test("lengths in code points are minLength and maxLength"):
       assertTrue(
-        keywords(string(std.text.minimum(1))) == Map.empty,
-        keywords(string(std.text.maximum(64))) == Map.empty
+        keywords(string(std.text.minimum(1))) == Map("minLength" -> CirceJson.fromLong(1L)),
+        keywords(string(std.text.maximum(64))) == Map("maxLength" -> CirceJson.fromLong(64L))
       )
     ,
-    test("exclusive UTF-16 bounds are omitted too"):
+    test("an exclusive length in code points is the inclusive one beside it"):
       assertTrue(
-        keywords(string(std.text.minimum(Comparison(1L, exclusive = true)))) ==
-          Map.empty,
-        keywords(string(std.text.maximum(Comparison(64L, exclusive = true)))) ==
-          Map.empty
+        keywords(string(std.text.minimum(Comparison.exclusive(1L)))) == Map("minLength" -> CirceJson.fromLong(2L)),
+        keywords(string(std.text.maximum(Comparison.exclusive(64L)))) == Map("maxLength" -> CirceJson.fromLong(63L))
+      )
+    ,
+    test("UTF-16 lengths have no exact code-point keyword"):
+      assertTrue(
+        keywords(string(std.text.utf16.minimum(1))) == Map.empty,
+        keywords(string(std.text.utf16.maximum(Comparison.exclusive(64L)))) == Map.empty
       )
     ,
     test("a pattern is anchored, because matches is a whole match and pattern is not"):
@@ -52,13 +56,13 @@ object JsonSchemaConstraintTest extends ZIOSpecDefault:
     ,
     test("a numeric bound keeps its strictness rather than being moved, because a number is not an integer"):
       assertTrue(
-        keywords(double(std.number.minimum(Comparison(0.0, exclusive = false)))) ==
+        keywords(double(std.number.minimum(Comparison.inclusive(0.0)))) ==
           Map("minimum" -> CirceJson.fromInt(0)),
-        keywords(double(std.number.minimum(Comparison(0.0, exclusive = true)))) ==
+        keywords(double(std.number.minimum(Comparison.exclusive(0.0)))) ==
           Map("exclusiveMinimum" -> CirceJson.fromInt(0)),
-        keywords(double(std.number.maximum(Comparison(10.0, exclusive = false)))) ==
+        keywords(double(std.number.maximum(Comparison.inclusive(10.0)))) ==
           Map("maximum" -> CirceJson.fromInt(10)),
-        keywords(double(std.number.maximum(Comparison(10.0, exclusive = true)))) ==
+        keywords(double(std.number.maximum(Comparison.exclusive(10.0)))) ==
           Map("exclusiveMaximum" -> CirceJson.fromInt(10)),
         keywords(int(std.number.multiple(2))) == Map(
           "minimum" -> CirceJson.fromLong(-2147483648L),
@@ -78,7 +82,7 @@ object JsonSchemaConstraintTest extends ZIOSpecDefault:
             ),
             "minItems" -> CirceJson.fromInt(1)
           ),
-        keywords(collection.list(int, std.collection.uniqueItemsF[List, Int])) ==
+        keywords(collection.list(int, std.collection.uniqueItems[List[Int]])) ==
           Map(
             "items" -> CirceJson.obj(
               "type" -> CirceJson.fromString("integer"),

@@ -5,8 +5,8 @@ import cats.syntax.all.*
 import io.taig.data.Data
 import io.taig.otter.Constraint
 import io.taig.otter.Enumeration
+import io.taig.otter.Violation
 import io.taig.otter.Violations
-import io.taig.validation.Violation
 
 final class EnumerationDecoder[F[-_, +_], T](decoder: Decoder[F, T], encoder: Encoder[F, T], render: T => Data)
     extends Decoder[Enumeration[F, *, *], T]:
@@ -24,5 +24,5 @@ final class EnumerationDecoder[F[-_, +_], T](decoder: Decoder[F, T], encoder: En
                   .map(mapping.inj)
                   .map(encoder.encode(reference.value, _))
                   .map(render)
-                Violation(constraint = Constraint.Generic.OneOf(references), actual = render(value), hint = none)
+                Violation(constraint = Constraint.Generic.OneOf(references), actual = render(value))
               .leftMap(Violations.apply)

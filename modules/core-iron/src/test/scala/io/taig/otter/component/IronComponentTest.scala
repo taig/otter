@@ -19,8 +19,7 @@ import io.taig.otter.operation.CollectionOperation
 import io.taig.otter.operation.PrimitiveOperation
 import io.taig.validation.Comparison
 import io.taig.validation.Validation
-import io.taig.validation.operation.Count
-import io.taig.validation.operation.Matches
+import io.taig.validation.operation.Textual
 import zio.Scope
 import zio.test.*
 
@@ -29,7 +28,7 @@ import java.math.BigInteger as JBigInteger
 import java.util.regex.Pattern
 import scala.collection.immutable.SortedSet
 
-object IronComponentTest extends ZIOSpecDefault, IronComponent.Unrefined:
+object IronComponentTest extends ZIOSpecDefault:
   /** The bare AST is a format too, and the only one `core` offers. */
   private given PrimitiveOperation.Number[Primitive.Number]:
     override def bigDecimal(
@@ -118,15 +117,12 @@ object IronComponentTest extends ZIOSpecDefault, IronComponent.Unrefined:
   private val string: Primitive.Text[String, String] = Primitive.Text.Root(Validation.valid)
 
   /** A text carried as something other than a `String`, standing in for the `CIString` `core-case-insensitive` brings.
-    * Three instances is all the derivation asks of a carrier, and the constructor is the shape
+    * Two instances are all the derivation asks of a carrier, and the constructor is the shape
     * [[IronComponent.Text.text]] takes.
     */
   final case class Name(value: String)
 
-  private given Count[Name]:
-    extension (self: Name) override def count: Long = self.value.length
-
-  private given Matches[Name] = Matches[String].contramap(_.value)
+  private given Textual[Name] = Textual[CharSequence].contramap(_.value)
 
   private given Encoder[Name] = Encoder[String].contramap(_.value)
 
@@ -214,10 +210,10 @@ object IronComponentTest extends ZIOSpecDefault, IronComponent.Unrefined:
     Constraint.Primitive.Number.Maximum(Comparison(reference, exclusive))
 
   private def textMinimum(reference: Long, exclusive: Boolean): Constraint.Primitive.Text =
-    Constraint.Primitive.Text.Minimum(Comparison(reference, exclusive))
+    Constraint.Primitive.Text.Minimum(Comparison(reference, exclusive), Constraint.Primitive.Text.Unit.Utf16)
 
   private def textMaximum(reference: Long, exclusive: Boolean): Constraint.Primitive.Text =
-    Constraint.Primitive.Text.Maximum(Comparison(reference, exclusive))
+    Constraint.Primitive.Text.Maximum(Comparison(reference, exclusive), Constraint.Primitive.Text.Unit.Utf16)
 
   private def collectionMinimum(reference: Long, exclusive: Boolean): Constraint.Collection =
     Constraint.Collection.Minimum(Comparison(reference, exclusive))
@@ -244,7 +240,7 @@ object IronComponentTest extends ZIOSpecDefault, IronComponent.Unrefined:
       val schema: Primitive.Number[Long :| GreaterEqual[1L], Long :| GreaterEqual[1L]] = refined.long[GreaterEqual[1L]]
       check(
         long(schema),
-        Constraint.Primitive.Number.Minimum(Comparison(1L, exclusive = false)) :: Nil,
+        Constraint.Primitive.Number.Minimum(Comparison.inclusive(1L)) :: Nil,
         accepted = 1L,
         rejected = 0L
       )
@@ -253,7 +249,17 @@ object IronComponentTest extends ZIOSpecDefault, IronComponent.Unrefined:
       val schema: Primitive.Number[Double :| Greater[0.0], Double :| Greater[0.0]] = refined.double[Greater[0.0]]
       check(
         double(schema),
-        Constraint.Primitive.Number.Minimum(Comparison(0.0, exclusive = true)) :: Nil,
+        Constraint.Primitive.Number.Minimum(Comparison.exclusive(0.0)) :: Nil,
+        accepted = 0.5,
+        rejected = 0.0
+      )
+    ,
+    /** iron writes `Positive` as `Greater[0]` whatever the carrier, so the `Int` literal has to reach a `Double`. */
+    test("an Int literal bounds a Double carrier"):
+      val schema: Primitive.Number[Double :| Positive, Double :| Positive] = refined.double[Positive]
+      check(
+        double(schema),
+        Constraint.Primitive.Number.Minimum(Comparison.exclusive(0.0)) :: Nil,
         accepted = 0.5,
         rejected = 0.0
       )
@@ -262,7 +268,7 @@ object IronComponentTest extends ZIOSpecDefault, IronComponent.Unrefined:
       val schema: Primitive.Number[Float :| Less[1.0f], Float :| Less[1.0f]] = refined.float[Less[1.0f]]
       check(
         float(schema),
-        Constraint.Primitive.Number.Maximum(Comparison(1.0f, exclusive = true)) :: Nil,
+        Constraint.Primitive.Number.Maximum(Comparison.exclusive(1.0f)) :: Nil,
         accepted = 0.5f,
         rejected = 1.0f
       )
@@ -275,6 +281,20 @@ object IronComponentTest extends ZIOSpecDefault, IronComponent.Unrefined:
         textMinimum(1L, exclusive = false) :: textMaximum(3L, exclusive = false) :: Nil,
         accepted = "abc",
         rejected = ""
+      )
+    ,
+    /** iron's `MaxLength` reads `String.length`, so an emoji above U+FFFF is two of what it counts. */
+    test("a derived length counts UTF-16 code units, as iron does"):
+      val schema: Primitive.Text[String :| MaxLength[1], String :| MaxLength[1]] = refined.string[MaxLength[1]]
+      check(text(schema), textMaximum(1L, exclusive = false) :: Nil, accepted = "é", rejected = "😀")
+    ,
+    test("a fixed length is an inclusive minimum and maximum on the same reference"):
+      val schema: Primitive.Text[String :| FixedLength[3], String :| FixedLength[3]] = refined.string[FixedLength[3]]
+      check(
+        text(schema),
+        textMinimum(3L, exclusive = false) :: textMaximum(3L, exclusive = false) :: Nil,
+        accepted = "abc",
+        rejected = "abcd"
       )
     ,
     test("a pattern derives, which only a text constraint can express"):
@@ -292,7 +312,7 @@ object IronComponentTest extends ZIOSpecDefault, IronComponent.Unrefined:
       val schema: Primitive.Text[Name :| MinLength[2], Name :| MinLength[2]] = refined.text[MinLength[2]](name)
       check(carried(schema), textMinimum(2L, exclusive = false) :: Nil, accepted = "ab", rejected = "a")
     ,
-    test("a carrier carries a pattern too, through its own Matches and Encoder"):
+    test("a carrier carries a pattern too, through its own Textual and Encoder"):
       val schema: Primitive.Text[Name :| Match["[a-z]+"], Name :| Match["[a-z]+"]] =
         refined.text[Match["[a-z]+"]](name)
       check(
@@ -341,30 +361,21 @@ object IronComponentTest extends ZIOSpecDefault, IronComponent.Unrefined:
         rejected = Nil
       )
     ,
+    /** A count is never negative, so "not empty" is exactly "more than zero". The derivation is inline and expands in
+      * this module's compiler, which is how a reader that only worked on an older Scala reached Otter unnoticed.
+      */
+    test("a text that is not empty derives an exclusive minimum of zero"):
+      val schema: Primitive.Text[String :| Not[Empty], String :| Not[Empty]] = refined.string[Not[Empty]]
+      check(text(schema), textMinimum(0L, exclusive = true) :: Nil, accepted = "a", rejected = "")
+    ,
+    test("a collection that is not empty derives an exclusive minimum of zero"):
+      val schema: Collection[Primitive.Text, List[String] :| Not[Empty], List[String] :| Not[Empty]] =
+        refined.list[Not[Empty]](string)
+      check(linked(schema), collectionMinimum(0L, exclusive = true) :: Nil, accepted = List("a"), rejected = Nil)
+    ,
     /** The element schema is what it was handed, unwrapped and suspended the way the plain component suspends it. */
     test("a refined collection keeps its element schema"):
       val schema: Collection[Primitive.Text, List[String] :| MinLength[1], List[String] :| MinLength[1]] =
         refined.list[MinLength[1]](string)
       assertTrue(schema.schema.value == string)
-    ,
-    /** The ascription is the assertion here as everywhere else: the write side is the carrier, the read side keeps the
-      * refinement. Running it through the same extractor pins the other half, that widening is a cast and not a
-      * mapping, because an extractor naming one constructor falls through on a `Modify`.
-      */
-    test("unrefined widens an int write side to its carrier"):
-      val schema: Primitive.Number[Int, Int :| Greater[0]] = refined.int[Greater[0]].unrefined
-      check(int(schema), numberMinimum(0, exclusive = true) :: Nil, accepted = 1, rejected = 0)
-    ,
-    test("unrefined widens a string write side to its carrier"):
-      val schema: Primitive.Text[String, String :| MinLength[1]] = refined.string[MinLength[1]].unrefined
-      check(text(schema), textMinimum(1L, exclusive = false) :: Nil, accepted = "a", rejected = "")
-    ,
-    test("unrefined widens a carried text write side to its carrier"):
-      val schema: Primitive.Text[Name, Name :| MinLength[2]] = refined.text[MinLength[2]](name).unrefined
-      check(carried(schema), textMinimum(2L, exclusive = false) :: Nil, accepted = "ab", rejected = "a")
-    ,
-    test("unrefined widens a collection write side to its carrier"):
-      val schema: Collection[Primitive.Text, List[String], List[String] :| MinLength[1]] =
-        refined.list[MinLength[1]](string).unrefined
-      check(linked(schema), collectionMinimum(1L, exclusive = false) :: Nil, accepted = List("a"), rejected = Nil)
   )

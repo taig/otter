@@ -31,7 +31,7 @@ import org.typelevel.ci.CIString
   * json.refined.text[Match[Email.Pattern] & MaxLength[64]](json.ciString)
   * ```
   *
-  * Note that `Matches[CIString]` runs the pattern against the underlying string, so a refined `CIString` matches case
+  * Note that `Textual[CIString]` hands a pattern the underlying string, so a refined `CIString` matches case
   * *sensitively* -- the carrier decides equality, the pattern decides case.
   */
 trait CaseInsensitiveComponent[F[-_, +_]](using F: PrimitiveOperation.Text[F], P: Profunctor[F]):

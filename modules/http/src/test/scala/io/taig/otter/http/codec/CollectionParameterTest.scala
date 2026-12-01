@@ -8,10 +8,10 @@ import cats.data.NonEmptyVector
 import cats.syntax.all.*
 import io.taig.data.Data
 import io.taig.otter.Constraint
+import io.taig.otter.Violation
 import io.taig.otter.Violations
 import io.taig.otter.http.component.HttpComponent.*
 import io.taig.validation.Comparison
-import io.taig.validation.Violation
 import io.taig.validation.std
 import zio.Scope
 import zio.test.*
@@ -25,7 +25,7 @@ object CollectionParameterTest extends ZIOSpecDefault:
   private val sorted = collection.sortedSet(int)
   private val nonEmptySorted = collection.nonEmptySet(int)
   private val empty = Violations(
-    Violation(Constraint.Collection.Minimum(Comparison(1L, exclusive = false)), actual = 0L, hint = None)
+    Violation(Constraint.Collection.Minimum(Comparison.inclusive(1L)), actual = 0L)
   )
 
   override def spec: Spec[TestEnvironment & Scope, Any] = suite("CollectionParameterTest")(

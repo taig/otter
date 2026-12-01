@@ -138,7 +138,7 @@ object JsonBorer:
   private def found(violations: Violations): NonEmptyList[(List[Step], String)] =
     def loop(violations: Violations, path: List[Step]): NonEmptyList[(List[Step], String)] = violations match
       case Violations.Root(values, found) =>
-        found.toNonEmptyList.map(violation => path -> violation.hint.getOrElse(violation.constraint.show)) ++
+        found.toNonEmptyList.map(violation => path -> violation.message.getOrElse(violation.constraint.show)) ++
           values.toList.flatMap((step, nested) => loop(nested, path :+ step).toList)
       case Violations.Namespace(values) => values.toNel.flatMap((step, nested) => loop(nested, path :+ step))
 
