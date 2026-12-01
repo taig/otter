@@ -9,7 +9,7 @@ object Version:
   val Http4s = "1.0.0-M50"
   val Java = "17"
   val Scala3 = "3.9.0"
-  val ScalaJavaLocales = "1.5.4"
+  val ScalaJavaLocales = "1.6.0"
   val ScalaJavaTime = "2.11.0"
   val ScodecBits = "1.2.5"
   val Validation = "0.0.1"
