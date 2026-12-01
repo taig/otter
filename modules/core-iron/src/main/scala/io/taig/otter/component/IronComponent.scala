@@ -7,12 +7,11 @@ import io.taig.otter.Reference
 import io.taig.otter.operation.CollectionOperation
 import io.taig.otter.operation.PrimitiveOperation
 import io.taig.validation.Validation
-import io.taig.validation.iron.DerivedValidation
 
 /** The iron vocabulary: a schema whose type carries the constraint its validation checks.
   *
   * Each member builds the very node its plain counterpart in [[PrimitiveComponent]] and [[CollectionComponent]] builds,
-  * out of the [[io.taig.validation.iron.DerivedValidation]] of the demanded constraint, and hands it back refined. Mix
+  * out of the validation `io.taig.validation.iron` derives from the demanded constraint, and hands it back refined. Mix
   * it in next to a format's own vocabulary, in a namespace of its own so that the refined and the unrefined member of a
   * name never meet in overload resolution:
   *
@@ -32,30 +31,32 @@ import io.taig.validation.iron.DerivedValidation
   * subtype of `B`, which a contravariant slot already accepts. The read side is the claim, and it holds because the
   * validation the node carries is the derivation of `A` itself, so a value that fails `A` never leaves a decoder. Iron
   * erases `B :| A` to `B`, so there is no coercion left to perform at runtime.
+  *
+  * Every member is `inline`, because the derivation is: it reads the constraint at the call site, so a member generic
+  * in `A` can only hand it on by being expanded there too. A constraint the derivation cannot express is a compile
+  * error where the member is called.
   */
 object IronComponent:
-  /** Only the types a numeric literal inhabits are here. [[io.taig.validation.iron.DerivedValidation]] reflects
-    * `Greater[B]` for a `B <: A`, so `Greater[0]` says nothing about a `BigDecimal` and fails to derive at all. Those
+  /** Only the carriers with a `Numeric` are here, because the derivation asks for one: an `Int` literal such as the `0`
+    * in `Positive` is converted to the carrier through it. `java.math.BigDecimal` and `BigInteger` have none, so those
     * take a hand written validation through [[PrimitiveComponent.Number]] instead.
     */
   trait Number[F[-_, +_]](using F: PrimitiveOperation.Number[F]):
     @SuppressWarnings(Array("scalafix:DisableSyntax.asInstanceOf"))
-    def double[A](using
-        validation: DerivedValidation[Constraint.Primitive.Number, Double, A]
-    ): F[Double :| A, Double :| A] = F.double(validation).asInstanceOf[F[Double :| A, Double :| A]]
+    inline def double[A]: F[Double :| A, Double :| A] =
+      F.double(io.taig.validation.iron.number[Double].apply[A]).asInstanceOf[F[Double :| A, Double :| A]]
 
     @SuppressWarnings(Array("scalafix:DisableSyntax.asInstanceOf"))
-    def float[A](using
-        validation: DerivedValidation[Constraint.Primitive.Number, Float, A]
-    ): F[Float :| A, Float :| A] = F.float(validation).asInstanceOf[F[Float :| A, Float :| A]]
+    inline def float[A]: F[Float :| A, Float :| A] =
+      F.float(io.taig.validation.iron.number[Float].apply[A]).asInstanceOf[F[Float :| A, Float :| A]]
 
     @SuppressWarnings(Array("scalafix:DisableSyntax.asInstanceOf"))
-    def int[A](using validation: DerivedValidation[Constraint.Primitive.Number, Int, A]): F[Int :| A, Int :| A] =
-      F.int(validation).asInstanceOf[F[Int :| A, Int :| A]]
+    inline def int[A]: F[Int :| A, Int :| A] =
+      F.int(io.taig.validation.iron.number[Int].apply[A]).asInstanceOf[F[Int :| A, Int :| A]]
 
     @SuppressWarnings(Array("scalafix:DisableSyntax.asInstanceOf"))
-    def long[A](using validation: DerivedValidation[Constraint.Primitive.Number, Long, A]): F[Long :| A, Long :| A] =
-      F.long(validation).asInstanceOf[F[Long :| A, Long :| A]]
+    inline def long[A]: F[Long :| A, Long :| A] =
+      F.long(io.taig.validation.iron.number[Long].apply[A]).asInstanceOf[F[Long :| A, Long :| A]]
 
   /** [[text]] takes the constructor rather than naming the carrier, so a text carried as something other than a
     * `String` -- a `CIString`, a wrapper of your own -- refines without this module having to know the type. Anything
@@ -71,15 +72,13 @@ object IronComponent:
   trait Text[F[-_, +_]](using F: PrimitiveOperation.Text[F]):
     final class text[A]:
       @SuppressWarnings(Array("scalafix:DisableSyntax.asInstanceOf"))
-      def apply[B](schema: Validation[Constraint.Primitive.Text, B] => F[B, B])(using
-          validation: DerivedValidation[Constraint.Primitive.Text, B, A]
-      ): F[B :| A, B :| A] = schema(validation).asInstanceOf[F[B :| A, B :| A]]
+      inline def apply[B](schema: Validation[Constraint.Primitive.Text, B] => F[B, B]): F[B :| A, B :| A] =
+        schema(io.taig.validation.iron.text[B].apply[A]).asInstanceOf[F[B :| A, B :| A]]
 
     object text:
       def apply[A]: text[A] = new text[A]
 
-    def string[A](using DerivedValidation[Constraint.Primitive.Text, String, A]): F[String :| A, String :| A] =
-      text[A](F.string)
+    inline def string[A]: F[String :| A, String :| A] = text[A](F.string)
 
   /** Each member is applied twice, because the constraint is given where the element schema is inferred and Scala has
     * no partial type application: `list[MaxLength[10]](json.string)` is `list.apply[MaxLength[10]].apply(json.string)`.
@@ -87,10 +86,10 @@ object IronComponent:
   trait Collection[Bound[-_, +_], F[_[-w, +r] <: Bound[w, r], -_, +_]]:
     final class chain[A]:
       @SuppressWarnings(Array("scalafix:DisableSyntax.asInstanceOf"))
-      def apply[S[-w, +r] <: Bound[w, r], W, R](schema: => S[W, R])(using
-          F: CollectionOperation[F[S, *, *], S],
-          validation: DerivedValidation[Constraint.Collection, Chain[R], A]
+      inline def apply[S[-w, +r] <: Bound[w, r], W, R](schema: => S[W, R])(using
+          F: CollectionOperation[F[S, *, *], S]
       ): F[S, Chain[W] :| A, Chain[R] :| A] =
+        val validation = io.taig.validation.iron.collection[Chain[R]].apply[A]
         F.chained(Reference.later(schema), validation).asInstanceOf[F[S, Chain[W] :| A, Chain[R] :| A]]
 
     object chain:
@@ -98,10 +97,10 @@ object IronComponent:
 
     final class vector[A]:
       @SuppressWarnings(Array("scalafix:DisableSyntax.asInstanceOf"))
-      def apply[S[-w, +r] <: Bound[w, r], W, R](schema: => S[W, R])(using
-          F: CollectionOperation[F[S, *, *], S],
-          validation: DerivedValidation[Constraint.Collection, Vector[R], A]
+      inline def apply[S[-w, +r] <: Bound[w, r], W, R](schema: => S[W, R])(using
+          F: CollectionOperation[F[S, *, *], S]
       ): F[S, Vector[W] :| A, Vector[R] :| A] =
+        val validation = io.taig.validation.iron.collection[Vector[R]].apply[A]
         F.indexed(Reference.later(schema), validation).asInstanceOf[F[S, Vector[W] :| A, Vector[R] :| A]]
 
     object vector:
@@ -109,10 +108,10 @@ object IronComponent:
 
     final class list[A]:
       @SuppressWarnings(Array("scalafix:DisableSyntax.asInstanceOf"))
-      def apply[S[-w, +r] <: Bound[w, r], W, R](schema: => S[W, R])(using
-          F: CollectionOperation[F[S, *, *], S],
-          validation: DerivedValidation[Constraint.Collection, List[R], A]
+      inline def apply[S[-w, +r] <: Bound[w, r], W, R](schema: => S[W, R])(using
+          F: CollectionOperation[F[S, *, *], S]
       ): F[S, List[W] :| A, List[R] :| A] =
+        val validation = io.taig.validation.iron.collection[List[R]].apply[A]
         F.linked(Reference.later(schema), validation).asInstanceOf[F[S, List[W] :| A, List[R] :| A]]
 
     object list:

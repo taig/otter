@@ -78,7 +78,7 @@ object JsonSchemaConstraintTest extends ZIOSpecDefault:
             ),
             "minItems" -> CirceJson.fromInt(1)
           ),
-        keywords(collection.list(int, std.collection.uniqueItemsF[List, Int])) ==
+        keywords(collection.list(int, std.collection.uniqueItems[List[Int]])) ==
           Map(
             "items" -> CirceJson.obj(
               "type" -> CirceJson.fromString("integer"),

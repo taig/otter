@@ -33,7 +33,7 @@ object Constraint:
 
     given Show[Constraint.Generic] = Show.fromToString
 
-  export ValidationConstraint.{Collection, Object, Primitive}
+  export ValidationConstraint.{Bound, Collection, Object, Primitive}
 
   given Eq[Constraint]:
     override def eqv(x: Constraint, y: Constraint): Boolean = (x, y) match

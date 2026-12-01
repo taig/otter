@@ -26,9 +26,9 @@ object ConstraintTypescriptEffect:
     constraints.toList.flatMap(filter)
 
   def filter(constraint: Constraint): Option[Typescript.Expression] = constraint match
-    case Constraint.Primitive.Text.Minimum(comparison) => length("isMinLength", comparison, offset = 1).some
-    case Constraint.Primitive.Text.Maximum(comparison) => maximumLength(comparison).some
-    case Constraint.Primitive.Text.Matches(reference)  =>
+    case bound: Constraint.Primitive.Text.Minimum     => length("isMinLength", minimum(bound)).some
+    case bound: Constraint.Primitive.Text.Maximum     => maximumLength(bound).some
+    case Constraint.Primitive.Text.Matches(reference) =>
       TypescriptRegex(reference).map(TypescriptEffect.filter("isPattern", _))
     case Constraint.Primitive.Number.Minimum(Comparison(reference, true))  => bound("isGreaterThan", reference).some
     case Constraint.Primitive.Number.Minimum(Comparison(reference, false)) =>
@@ -37,31 +37,34 @@ object ConstraintTypescriptEffect:
     case Constraint.Primitive.Number.Maximum(Comparison(reference, false)) =>
       bound("isLessThanOrEqualTo", reference).some
     case Constraint.Primitive.Number.Multiple(reference) => bound("isMultipleOf", reference).some
-    case Constraint.Collection.Minimum(comparison)       =>
-      Option.when(comparison.reference > 0 || (comparison.reference == 0 && comparison.exclusive))(
-        length("isMinLength", comparison, offset = 1)
-      )
-    case Constraint.Collection.Maximum(comparison) => maximumLength(comparison).some
-    case Constraint.Collection.Unique              => none
-    case _: Constraint.Collection.Sorted           => none
-    case _: Constraint.Object                      => none
-    case _: Constraint.Generic                     => none
+    case bound: Constraint.Collection.Minimum            =>
+      val reference = minimum(bound)
+      Option.when(reference > 0)(length("isMinLength", reference))
+    case bound: Constraint.Collection.Maximum => maximumLength(bound).some
+    case Constraint.Collection.Unique         => none
+    case _: Constraint.Collection.Sorted      => none
+    case _: Constraint.Object                 => none
+    case _: Constraint.Generic                => none
 
-  private def maximumLength(comparison: Comparison[Long]): Typescript.Expression =
-    if comparison.reference < 0 || (comparison.reference == 0 && comparison.exclusive) then
-      TypescriptEffect.filter(
-        "makeFilter",
-        Typescript.Expression.Arrow(Nil, Typescript.Expression.Literal.Boolean(false))
-      )
-    else length("isMaxLength", comparison, offset = -1)
+  /** The inclusive minimum on a length, which for the one exclusive minimum [[io.taig.validation.Side.inclusive]]
+    * cannot express in a `Long` is one past `Long.MaxValue`: it admits no length at all, and a length that large still
+    * says so.
+    */
+  private def minimum(bound: Constraint.Bound[Long]): BigInt =
+    bound.side.inclusive(bound.comparison).fold(BigInt(Long.MaxValue) + 1)(BigInt(_))
 
-  private def length(name: String, comparison: Comparison[Long], offset: Long): Typescript.Expression =
-    TypescriptEffect.filter(
-      name,
-      TypescriptEffect.number(
-        JBigDecimal.valueOf(comparison.reference).add(JBigDecimal.valueOf(if comparison.exclusive then offset else 0L))
-      )
-    )
+  /** A maximum that admits no length rejects everything, because Effect refuses a negative `isMaxLength`. */
+  private def maximumLength(bound: Constraint.Bound[Long]): Typescript.Expression =
+    bound.side.inclusive(bound.comparison).filter(_ >= 0) match
+      case Some(reference) => length("isMaxLength", BigInt(reference))
+      case None            =>
+        TypescriptEffect.filter(
+          "makeFilter",
+          Typescript.Expression.Arrow(Nil, Typescript.Expression.Literal.Boolean(false))
+        )
+
+  private def length(name: String, reference: BigInt): Typescript.Expression =
+    TypescriptEffect.filter(name, TypescriptEffect.number(new JBigDecimal(reference.bigInteger)))
 
   private def bound(name: String, reference: Data.Number): Typescript.Expression =
     TypescriptEffect.filter(name, TypescriptEffect.number(decimal(reference)))

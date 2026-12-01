@@ -258,6 +258,16 @@ object IronComponentTest extends ZIOSpecDefault, IronComponent.Unrefined:
         rejected = 0.0
       )
     ,
+    /** iron writes `Positive` as `Greater[0]` whatever the carrier, so the `Int` literal has to reach a `Double`. */
+    test("an Int literal bounds a Double carrier"):
+      val schema: Primitive.Number[Double :| Positive, Double :| Positive] = refined.double[Positive]
+      check(
+        double(schema),
+        Constraint.Primitive.Number.Minimum(Comparison(0.0, exclusive = true)) :: Nil,
+        accepted = 0.5,
+        rejected = 0.0
+      )
+    ,
     test("float carries the derived bound"):
       val schema: Primitive.Number[Float :| Less[1.0f], Float :| Less[1.0f]] = refined.float[Less[1.0f]]
       check(
@@ -275,6 +285,15 @@ object IronComponentTest extends ZIOSpecDefault, IronComponent.Unrefined:
         textMinimum(1L, exclusive = false) :: textMaximum(3L, exclusive = false) :: Nil,
         accepted = "abc",
         rejected = ""
+      )
+    ,
+    test("a fixed length is an inclusive minimum and maximum on the same reference"):
+      val schema: Primitive.Text[String :| FixedLength[3], String :| FixedLength[3]] = refined.string[FixedLength[3]]
+      check(
+        text(schema),
+        textMinimum(3L, exclusive = false) :: textMaximum(3L, exclusive = false) :: Nil,
+        accepted = "abc",
+        rejected = "abcd"
       )
     ,
     test("a pattern derives, which only a text constraint can express"):

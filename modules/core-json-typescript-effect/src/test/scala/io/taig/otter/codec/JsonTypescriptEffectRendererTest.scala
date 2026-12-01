@@ -247,7 +247,7 @@ object JsonTypescriptEffectRendererTest extends ZIOSpecDefault:
         * checks. A generated schema that validates less is safe; one that validates differently is not.
         */
       test("a constraint with no counterpart is left out rather than approximated"):
-        val schema = collection.list(string, collections.uniqueItemsF[List, String])
+        val schema = collection.list(string, collections.uniqueItems[List[String]])
         assertTrue(render(schema) == "Schema.Array(Schema.String)")
       ,
       /** effect has an array that says it holds something, and only that array types as one. A minimum of one is
