@@ -294,6 +294,30 @@ object TypescriptTest extends ZIOSpecDefault:
         val value = Typescript.Type.Union(NonEmptyList.of(tpe("number"), Typescript.Type.Null))
         assertTrue(value.render == "number | null")
       ,
+      /** An optional field adds `undefined` to its type, so one of a long enumeration is a union within a union. */
+      test("a long union within a union puts the members of both on their own lines, each behind one bar"):
+        val field = Typescript.Type.Field(
+          "animal",
+          Typescript.Type.Union(NonEmptyList.of(tpe("Amphibian" * 5), tpe("Bird" * 12))),
+          optional = true
+        )
+
+        assertTrue(Typescript.Type.Object(List(field)).render == s"""{
+                                                                    |  "animal"?: | ${"Amphibian" * 5}
+                                                                    |    | ${"Bird" * 12}
+                                                                    |    | undefined;
+                                                                    |}""".stripMargin)
+      ,
+      test("a short union within a union reads as one"):
+        val value = Typescript.Type.Union(
+          NonEmptyList.of(
+            Typescript.Type.Union(NonEmptyList.of(tpe("Bird"), tpe("Cat"))),
+            Typescript.Type.Undefined
+          )
+        )
+
+        assertTrue(value.render == "Bird | Cat | undefined")
+      ,
       test("a union whose members have broken puts each on its own line"):
         val member = Typescript.Type.Object(
           List(

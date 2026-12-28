@@ -169,6 +169,7 @@ private val renderTypescriptType: Typescript.Type => String =
   case Typescript.Type.Undefined          => "undefined"
   case Typescript.Type.Union(types)       =>
     types.toList
+      .flatMap(members)
       .map(_.render)
       .pipe: rendered =>
         rendered
@@ -176,6 +177,12 @@ private val renderTypescriptType: Typescript.Type => String =
           .pipe:
             case inlined if !isMultiline(inlined) && inlined.length <= Width => inlined
             case _ => rendered.map(align).map("| " + _).mkString("\n")
+
+/* A union within a union says no more than its members do beside the others. Rendered by itself, a long one would begin
+ * with a bar of its own right behind the bar it is put after, which TypeScript refuses. */
+private val members: Typescript.Type => List[Typescript.Type] =
+  case Typescript.Type.Union(types) => types.toList.flatMap(members)
+  case tpe                          => List(tpe)
 
 /* Without its separator, which only the object that holds it knows whether to add. */
 private val renderTypescriptTypeField: Typescript.Type.Field => String =
